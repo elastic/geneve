@@ -5,13 +5,13 @@ can learn what rules are still problematic and for which no documents can be gen
 
 Curious about the inner workings? Read [here](signals_generation.md).
 
-Rules version: 9.6.2
+Rules version: 9.6.3
 
 ## Table of contents
    1. [Skipped rules](#skipped-rules)
-      1. [Unsupported rule type: esql (382)](#unsupported-rule-type-esql-382)
-      1. [Unsupported rule type: new_terms (268)](#unsupported-rule-type-new_terms-268)
-      1. ['types.SimpleNamespace' object has no attribute 'type' (133)](#typessimplenamespace-object-has-no-attribute-type-133)
+      1. [Unsupported rule type: esql (399)](#unsupported-rule-type-esql-399)
+      1. [Unsupported rule type: new_terms (279)](#unsupported-rule-type-new_terms-279)
+      1. ['types.SimpleNamespace' object has no attribute 'type' (134)](#typessimplenamespace-object-has-no-attribute-type-134)
       1. [Unsupported rule type: machine_learning (109)](#unsupported-rule-type-machine_learning-109)
       1. [Unsupported rule type: threshold (30)](#unsupported-rule-type-threshold-30)
       1. [Unsupported rule type: threat_match (6)](#unsupported-rule-type-threat_match-6)
@@ -62,7 +62,7 @@ invalid-syntax
 --processargs-curl-or-bincurl-or-wget
 -------------------1)
    1. [Generation errors](#generation-errors)
-      1. [Unsupported function: match (40)](#unsupported-function-match-40)
+      1. [Unsupported function: match (46)](#unsupported-function-match-46)
       1. [Root with too many branches (limit: 10000) (31)](#root-with-too-many-branches-limit-10000-31)
       1. [Unsupported function: stringContains (25)](#unsupported-function-stringcontains-25)
       1. [Root without branches (11)](#root-without-branches-11)
@@ -137,12 +137,16 @@ invalid-syntax
 
 ## Skipped rules
 
-### Unsupported rule type: esql (382)
+### Unsupported rule type: esql (399)
 
-382 rules:
+399 rules:
 
 * AWS Access Token Used from Multiple Addresses
 * AWS Bedrock API Key Used for Destructive or Anti-Recovery Action
+* AWS Bedrock AgentCore Code Interpreter Accesses Instance Metadata Credentials
+* AWS Bedrock AgentCore Gateway Policy Engine Set to Log Only
+* AWS Bedrock AgentCore Gateway or Runtime Exposed via Public Resource Policy
+* AWS Bedrock AgentCore Runtime Command Accesses Instance Metadata Credentials
 * AWS Bedrock AgentCore Runtime Prompt Containing Credentials
 * AWS Bedrock AgentCore Runtime Prompt Targeting Credentials or Instance Metadata
 * AWS Bedrock Detected Multiple Attempts to use Denied Models by a Single User
@@ -186,6 +190,7 @@ invalid-syntax
 * AWS S3 Rapid Bucket Posture API Calls from a Single Principal
 * AWS S3 Static Site JavaScript File Uploaded
 * AWS SES Email Identity Verified Then Deleted
+* AWS SSM Data Channel Created for Session Targeted to Another Node
 * AWS STS GetCallerIdentity Bulk Account Enumeration
 * AWS SageMaker Execution Role Passed by Unusual Principal
 * AWS SageMaker Notebook Lifecycle Configuration With Suspicious Script Content
@@ -227,6 +232,7 @@ invalid-syntax
 * Azure AD Graph Potential Enumeration (ROADrecon)
 * Azure AKS Multi-Resource Setup Discovery
 * Azure AKS Pod Exec Potential Reverse Shell
+* Azure Compute Snapshot Created by Unusual Source ASN
 * Azure Diagnostic Settings Deleted
 * Azure Key Vault Excessive Secret or Key Retrieved
 * Azure Key Vault Multi-Vault Secret Retrieval Burst by Application
@@ -238,14 +244,16 @@ invalid-syntax
 * Container Image Built Inside a Container
 * Correlated Alerts on Similar User Identities
 * Curl Download Activity from npm Package Install
+* Curl and Multiple HTTP Client Families from One External IP
 * Detection Alert on a Process Exhibiting CPU Spike
 * Dynamic IEX Reconstruction via Method String Access
 * ESXi Host Prepared for an Unsigned Install
 * ESXi Multiple Logon Failures by User and Source
-* Elastic Defend Alert from GenAI Utility or Descendant
 * Elastic Defend Alert from Package Manager Install Ancestry
+* Elastic Defend Alerts from GenAI Utility or Descendant
 * Elastic Defend and Email Alerts Correlation
 * Elastic Defend and Network Security Alerts Correlation
+* Endpoint Discovery Commands Followed by IMDS Requests
 * Entra ID Actor Token User Impersonation Abuse
 * Entra ID Application Self-Assigned to Privileged Role
 * Entra ID Concurrent Sign-in with Suspicious Properties
@@ -260,6 +268,9 @@ invalid-syntax
 * Entra ID OAuth Device Code Flow with Concurrent Sign-ins
 * Entra ID OAuth Flow by Microsoft Authentication Broker to Device Registration Service (DRS)
 * Entra ID OAuth User Impersonation to Microsoft Graph
+* Entra ID Passkey Sign-In with Nonattestable Authenticator AAGUID
+* Entra ID Passkey Sign-In with Unusual Authenticator AAGUID
+* Entra ID Password Reset of Another User
 * Entra ID Potential Passkey Downgrade
 * Entra ID Privileged Role Assigned to Another Account
 * Entra ID Sign-in Brute Force Attempted (Microsoft 365)
@@ -360,6 +371,7 @@ invalid-syntax
 * Lure-Themed Internet-Delivered RMM Executable
 * M365 Azure Monitor Alert Email with Financial or Billing Theme
 * M365 Exchange Inbox Rule with Obfuscated Name
+* M365 Identity Login from Atypical Region
 * M365 Identity OAuth Flow by First-Party Microsoft App from Multiple IPs
 * M365 Identity User Account Lockouts
 * M365 Identity User Brute Force Attempted
@@ -383,6 +395,7 @@ invalid-syntax
 * Multiple Device Token Hashes for Single Okta Session
 * Multiple Elastic Defend Alerts by Agent
 * Multiple Elastic Defend Alerts from a Single Process Tree
+* Multiple Elastic Defend Alerts from an Agentic Attack
 * Multiple External EDR Alerts by Host
 * Multiple Logon Failure from the same Source Address
 * Multiple Machine Learning Alerts by Influencer Field
@@ -437,9 +450,11 @@ invalid-syntax
 * OpenAI ChatGPT Enterprise Workspace Log Files Accessed
 * Persistence via a Hidden Plist Filename via macOS Security Events
 * Possible FIN7 DGA Command and Control Behavior
+* Potential AWS Bedrock AgentCore Execution Role Credential Replay
 * Potential Abuse of Resources by High Token Count and Large Response Sizes
 * Potential Account Takeover - Logon from New Source IP
 * Potential Account Takeover - Mixed Logon Types
+* Potential Agentic Offensive Frameworks User Agent
 * Potential Azure OpenAI Model Theft
 * Potential CertiGhost AD CS Machine Identity Mismatch (CVE-2026-54121)
 * Potential ClickFix Command via Windows Run Dialog
@@ -464,6 +479,7 @@ invalid-syntax
 * Potential Okta Credential Stuffing (Single Source)
 * Potential Okta Password Spray (Multi-Source)
 * Potential Okta Password Spray (Single Source)
+* Potential On-Path Relay in a TCP Flow
 * Potential Password Spraying Attack via SSH
 * Potential Port Scanning Activity from Compromised Host
 * Potential PowerShell Obfuscation via Backtick-Escaped Variable Expansion
@@ -476,6 +492,7 @@ invalid-syntax
 * Potential PowerShell Obfuscation via Special Character Overuse
 * Potential PowerShell Obfuscation via String Concatenation
 * Potential PowerShell Obfuscation via String Reordering
+* Potential Process Self-Deletion
 * Potential RMM Execution from a Commonly Abused Web Service
 * Potential Ransomware Behavior - Note Files by System
 * Potential SIP Extension Enumeration
@@ -485,6 +502,7 @@ invalid-syntax
 * Potential Self-Signed TLS Certificate Recently Issued on External Connection
 * Potential Spike in Web Server Error Logs
 * Potential Subnet Scanning Activity from Compromised Host
+* Potential Web Server Compromise from Multiple Alerts
 * Potential Widespread Malware Infection Across Multiple Hosts
 * PowerShell Obfuscation via Negative Index String Reversal
 * Privilege Escalation via Parallels Appliance Extract Argument Injection
@@ -511,7 +529,6 @@ invalid-syntax
 * Unusual Azure VM Extension Detected
 * Unusual Base64 Encoding/Decoding Activity
 * Unusual DNS Request to Suspicious Top Level Domain
-* Unusual File Creation by Web Server
 * Unusual High Confidence Content Filter Blocks Detected
 * Unusual High Denied Sensitive Information Policy Blocks Detected
 * Unusual High Denied Topic Blocks Detected
@@ -524,9 +541,9 @@ invalid-syntax
 * Web Server Potential Spike in Error Response Codes
 * Web Server Suspicious User Agent Requests
 
-### Unsupported rule type: new_terms (268)
+### Unsupported rule type: new_terms (279)
 
-268 rules:
+279 rules:
 
 * AWS API Activity from Uncommon S3 Client by Rare User
 * AWS Account Discovery By Rare User
@@ -534,6 +551,7 @@ invalid-syntax
 * AWS Batch Job Submitted with Container Override by Unusual Identity
 * AWS Bedrock Agent or Action Group Manipulation
 * AWS Bedrock AgentCore Execution Role Used Outside Its Runtime
+* AWS Bedrock AgentCore Resource Credential Retrieved by New Principal
 * AWS Bedrock Knowledge Base or RAG Data Source Tampering
 * AWS Bedrock Resource-Based Policy Modified or Deleted
 * AWS Bedrock Third-Party or External Knowledge Base Associated to Agent
@@ -544,6 +562,8 @@ invalid-syntax
 * AWS DynamoDB Scan by Unusual User
 * AWS DynamoDB Table Exported to S3
 * AWS EC2 CreateKeyPair by New Principal from Non-Cloud AS Organization
+* AWS EC2 EBS Snapshot Created by Rare User
+* AWS EC2 Instance Launched With User Data by Rare User
 * AWS EC2 NACL Entry Created or Replaced Allowing All Traffic by New Identity
 * AWS EC2 Role GetCallerIdentity from New Source AS Organization
 * AWS EC2 Route Table Created
@@ -562,6 +582,7 @@ invalid-syntax
 * AWS IAM Customer-Managed Policy Attached to Role by Rare User
 * AWS IAM Long-Term Access Key First Seen from Source IP
 * AWS IAM OIDC Provider Created by Rare User
+* AWS IAM Password Policy Recon by Rare User
 * AWS IAM Permission Boundary or Guardrail Policy Deleted by Unusual Identity
 * AWS IAM User Console Login Without MFA
 * AWS Lambda Function Deletion by Unusual User
@@ -615,12 +636,14 @@ invalid-syntax
 * Deprecated TLS Version or Weak Cipher Negotiated Externally
 * Direct Process Execution via Background Utility
 * Discovery of Internet Capabilities via Built-in Tools
+* Entra ID App Permission Grant by Rare User
 * Entra ID Conditional Access MFA Bypass with Unusual User, Client and Source ASN
 * Entra ID Conditional Access Policy (CAP) Modified
 * Entra ID Device with ROADtools Default OS Build (Entity Analytics)
 * Entra ID Device-Bound PRT from Unusual Device IP
 * Entra ID Elevated Access to User Access Administrator
 * Entra ID External Authentication Methods (EAM) Modified
+* Entra ID Non-Passkey Sign-In with Unusual Browser and OS
 * Entra ID OAuth Authorization Code Grant for Unusual User, App, and Resource
 * Entra ID OAuth Device Code Grant by Unusual User
 * Entra ID OAuth ROPC Grant Login Detected
@@ -631,6 +654,7 @@ invalid-syntax
 * Entra ID Service Principal Federated Credential Authentication by Unusual Client
 * Entra ID Service Principal with Unusual Source ASN
 * Entra ID Sharepoint or OneDrive Accessed by Unusual Client
+* Entra ID User Created or Deleted by Unusual UPN
 * Entra ID User Sign-In via Unusual Legacy Authentication Client
 * Entra ID User Sign-in with Unusual Authentication Type
 * Entra ID User Sign-in with Unusual Client
@@ -675,8 +699,10 @@ invalid-syntax
 * First Time Seen RMM Signer Across the Environment
 * First Time Seen Remote Monitoring and Management Tool
 * First Time Seen Removable Device
+* First-Seen Brotli-Compressed Chunked HTTP POST to Destination
 * First-Time Destructive MongoDB Command from a Client IP
 * FortiGate Administrator Account Creation from Unusual Source
+* GCP Compute Snapshot Created by Rare User
 * GCP IAM Service Account Impersonation Role Granted
 * GKE Anonymous Request Authorized by Unusual User Agent
 * GKE Forbidden Request from Unusual User Agent
@@ -690,6 +716,7 @@ invalid-syntax
 * GitHub Token Activity from Unusual User Agent
 * Google Workspace User Login with Unusual ASN
 * Google Workspace User Sign-in from Atypical Device Type
+* Hardware and Virtualization Discovery via Built-In Tools
 * Interactive Shell Launched via Unusual Parent Process in a Container
 * Kernel Object File Creation
 * Kill Command Execution
@@ -709,7 +736,6 @@ invalid-syntax
 * M365 Exchange Mailbox High-Risk Permission Delegated
 * M365 Identity Device Code Grant by an Unusual User (Non-Compliant Device)
 * M365 Identity Device Code Grant with Unusual User and ASN
-* M365 Identity Login from Atypical Region
 * M365 Identity OAuth Illicit Consent Grant by Rare Client and User
 * M365 Identity OAuth ROPC Grant via Legacy Authentication Client
 * M365 Identity Unusual SSO Authentication Errors for User
@@ -744,9 +770,11 @@ invalid-syntax
 * RPM Package Installed by Unusual Parent Process
 * Rare SMB Connection to the Internet
 * Remote File Creation in World Writeable Directory
+* Remote File Creation in World Writeable Directory on macOS
 * SMB (Windows File Sharing) Activity from the Internet
 * SMB (Windows File Sharing) Activity to the Internet
 * SSH Authorized Keys File Activity
+* Security Configuration Discovery via Built-In Tools
 * Sensitive Files Compression
 * Shared Object Created by Previously Unknown Process
 * Successful Application SSO from Rare Unknown Client Device
@@ -797,9 +825,9 @@ invalid-syntax
 * Web Shell Detection: Script Process Child of Common Web Processes
 * dMSA Account Creation by an Unusual User
 
-### 'types.SimpleNamespace' object has no attribute 'type' (133)
+### 'types.SimpleNamespace' object has no attribute 'type' (134)
 
-133 rules:
+134 rules:
 
 * AWS RDS Snapshot Export
 * Attempt to Disable IPTables or Firewall
@@ -863,6 +891,7 @@ invalid-syntax
 * Deprecated - Threat Intel Indicator Match
 * Deprecated - Uncommon Destination Port Connection by Web Server
 * Deprecated - Unusual Command Execution from Web Server Parent
+* Deprecated - Unusual File Creation by Web Server
 * Deprecated - Unusual Process Spawned from Web Server Parent
 * Execution via Regsvcs/Regasm
 * FTP (File Transfer Protocol) Activity to the Internet
@@ -1153,18 +1182,21 @@ Invalid syntax
 
 ## Generation errors
 
-### Unsupported function: match (40)
+### Unsupported function: match (46)
 
-40 rules:
+46 rules:
 * Alternate Data Stream Creation/Execution at Volume Root Directory
 * Command Obfuscation via Unicode Modifier Letters
 * Creation of Hidden Files and Directories via CommandLine
+* DNS Query with Padded Encoded Label
 * Entra ID Sign-in BloodHound Suite User-Agent Detected
 * Executable File Creation with Multiple Extensions
 * File Deletion via Shred
 * File Downloaded by Curl/Wget and Piped to Interpreter
 * GenAI Process Connection to Suspicious Top Level Domain
+* Local Account Creation via Dscl
 * Masquerading Space After Filename
+* NetScaler Superuser Binding Followed by Authentication Control Removal
 * Network Activity to a Suspicious Top Level Domain
 * Potential AWS S3 Bucket Ransomware Note Uploaded
 * Potential Command Shell via NetCat
@@ -1184,13 +1216,16 @@ Invalid syntax
 * React2Shell (CVE-2025-55182) Exploitation Attempt
 * Remote File Download via PowerShell
 * Renamed Utility Executed with Short Program Name
+* SSH Reverse or Dynamic Tunnel on macOS
 * SUID/SGID Bit Set
 * Simple HTTP Web Server Connection
 * Simple HTTP Web Server Creation
+* Suspicious Child Process of Homebrew's Bundled Ruby Interpreter
 * Suspicious Curl from macOS Application
 * Suspicious Execution via Microsoft Office Add-Ins
 * Suspicious Linux Process Connection to AWS IoT Core MQTT
 * Suspicious Service was Installed in the System
+* System Time Modification via Command Line
 * Tunneling and/or Port Forwarding Detected via Defend for Containers
 * Unusual Child Processes of RunDLL32
 * Unusual Network Connection via RunDLL32
