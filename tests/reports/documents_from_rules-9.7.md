@@ -1,0 +1,1687 @@
+# Documents generation from detection rules
+
+This report captures the error reported while generating documents from detection rules. Here you
+can learn what rules are still problematic and for which no documents can be generated at the moment.
+
+Curious about the inner workings? Read [here](signals_generation.md).
+
+Rules version: 9.6.3
+
+## Table of contents
+   1. [Skipped rules](#skipped-rules)
+      1. [Unsupported rule type: esql (399)](#unsupported-rule-type-esql-399)
+      1. [Unsupported rule type: new_terms (279)](#unsupported-rule-type-new_terms-279)
+      1. ['types.SimpleNamespace' object has no attribute 'type' (134)](#typessimplenamespace-object-has-no-attribute-type-134)
+      1. [Unsupported rule type: machine_learning (109)](#unsupported-rule-type-machine_learning-109)
+      1. [Unsupported rule type: threshold (30)](#unsupported-rule-type-threshold-30)
+      1. [Unsupported rule type: threat_match (6)](#unsupported-rule-type-threat_match-6)
+      1. ['KvTree' object has no attribute 'line' (1)](#kvtree-object-has-no-attribute-line-1)
+      1. [Error at line:14,column:51
+Invalid syntax
+    */.local/bin/q or */usr/local/bin/q or
+    *\\Users\\*\\AppData\\Local\\Programs\\Amazon Q\\q.exe or
+                                                  ^ (1)](#error-at-line14column51
+invalid-syntax
+----localbinq-or-usrlocalbinq-or
+----usersappdatalocalprogramsamazon-qqexe-or
+---------------------------------------------------1)
+      1. [Error at line:18,column:11
+Invalid syntax
+      *cloudfox* or *enumerate_iam* or *enumerate-iam* or *weirdAAL* or *aws_consoler* or
+      *-m pacu* or *pacu.py* or *aws_escalate* or *scoutsuite* or *pmapper* or
+          ^ (1)](#error-at-line18column11
+invalid-syntax
+------cloudfox-or-enumerate_iam-or-enumerate-iam-or-weirdaal-or-aws_consoler-or
+-------m-pacu-or-pacupy-or-aws_escalate-or-scoutsuite-or-pmapper-or
+-----------1)
+      1. [Error at line:37,column:3
+Invalid syntax
+  *confluence/conf/server.xml
+  */.config/gcloud/application_default_credentials.json or
+  ^ (1)](#error-at-line37column3
+invalid-syntax
+--confluenceconfserverxml
+--configgcloudapplication_default_credentialsjson-or
+---1)
+      1. [Error at line:5,column:19
+Invalid syntax
+  process.command_line : (
+  *accessanalyzer delete-analyzer* or
+                  ^ (1)](#error-at-line5column19
+invalid-syntax
+--processcommand_line--
+--accessanalyzer-delete-analyzer-or
+-------------------1)
+      1. [Error at line:7,column:19
+Invalid syntax
+  process.name:(curl or wget) or
+  process.args:(* curl* or */bin/curl* or *wget*)
+                  ^ (1)](#error-at-line7column19
+invalid-syntax
+--processnamecurl-or-wget-or
+--processargs-curl-or-bincurl-or-wget
+-------------------1)
+   1. [Generation errors](#generation-errors)
+      1. [Unsupported function: match (46)](#unsupported-function-match-46)
+      1. [Root with too many branches (limit: 10000) (31)](#root-with-too-many-branches-limit-10000-31)
+      1. [Unsupported function: stringContains (25)](#unsupported-function-stringcontains-25)
+      1. [Root without branches (11)](#root-without-branches-11)
+      1. [Unsupported LHS type: <class 'eql.ast.FunctionCall'> (11)](#unsupported-lhs-type-class-eqlastfunctioncall-11)
+      1. [Unsupported argument type(s): <class 'eql.ast.Field'> (9)](#unsupported-argument-types-class-eqlastfield-9)
+      1. [Unsupported function: startsWith (4)](#unsupported-function-startswith-4)
+      1. [<class 'eql.ast.Sample'> (3)](#class-eqlastsample-3)
+      1. [Unsupported &keyword 'process.Ext.relative_file_creation_time' constraint: <= (3)](#unsupported-keyword-processextrelative_file_creation_time-constraint--3)
+      1. [Unsupported argument type(s): <class 'eql.ast.FunctionCall'> (3)](#unsupported-argument-types-class-eqlastfunctioncall-3)
+      1. [Unsupported argument type: <class 'eql.ast.FunctionCall'> (3)](#unsupported-argument-type-class-eqlastfunctioncall-3)
+      1. [Unsupported function: endswith (3)](#unsupported-function-endswith-3)
+      1. [Unsupported &keyword 'file.Ext.entropy' constraint: >= (2)](#unsupported-keyword-fileextentropy-constraint--2)
+      1. [Unsupported &keyword 'file.Ext.windows.zone_identifier' constraint: > (2)](#unsupported-keyword-fileextwindowszone_identifier-constraint--2)
+      1. [Unsupported &keyword 'process.parent.Ext.real.pid' constraint: > (2)](#unsupported-keyword-processparentextrealpid-constraint--2)
+      1. [Unsupported is_negated: {'is_negated': True} (2)](#unsupported-is_negated-is_negated-true-2)
+      1. ['NoneType' object is not subscriptable (1)](#nonetype-object-is-not-subscriptable-1)
+      1. [<class 'eql.ast.SubqueryBy'> (1)](#class-eqlastsubqueryby-1)
+      1. [Field type solver: flattened (1)](#field-type-solver-flattened-1)
+      1. [Unsolvable constraints: aws.eks.audit.requestObject.spec.containers.image (cannot be null) (1)](#unsolvable-constraints-awseksauditrequestobjectspeccontainersimage-cannot-be-null-1)
+      1. [Unsolvable constraints: file.extension (cannot be non-null) (1)](#unsolvable-constraints-fileextension-cannot-be-non-null-1)
+      1. [Unsolvable constraints: fortinet.firewall.cfgattr (not in Strings({'*srcaddr[all]*'}): ('*dstaddr[all]*')) (1)](#unsolvable-constraints-fortinetfirewallcfgattr-not-in-stringssrcaddrall-dstaddrall-1)
+      1. [Unsolvable constraints: http.request.body.content (not in Strings({'*Content-Disposition: form-data*'}): ('*filename=*')) (1)](#unsolvable-constraints-httprequestbodycontent-not-in-stringscontent-disposition-form-data-filename-1)
+      1. [Unsolvable constraints: kubernetes.audit.requestObject.spec.containers.image (cannot be null) (1)](#unsolvable-constraints-kubernetesauditrequestobjectspeccontainersimage-cannot-be-null-1)
+      1. [Unsolvable constraints: message (not in Strings({'/vmfs/volumes'}): ('/tmp/')) (1)](#unsolvable-constraints-message-not-in-stringsvmfsvolumes-tmp-1)
+      1. [Unsolvable constraints: message (not in Strings({'/vmfs/volumes'}): ('find')) (1)](#unsolvable-constraints-message-not-in-stringsvmfsvolumes-find-1)
+      1. [Unsolvable constraints: message (not in Strings({'PHP Fatal error'}): ('Allowed memory size')) (1)](#unsolvable-constraints-message-not-in-stringsphp-fatal-error-allowed-memory-size-1)
+      1. [Unsolvable constraints: message (not in Strings({'SSH session was opened for'}): ('vpxuser')) (1)](#unsolvable-constraints-message-not-in-stringsssh-session-was-opened-for-vpxuser-1)
+      1. [Unsolvable constraints: message (not in Strings({'auditrecords'}): ('--enabled false')) (1)](#unsolvable-constraints-message-not-in-stringsauditrecords---enabled-false-1)
+      1. [Unsolvable constraints: message (not in Strings({'esxcli'}): ('vm process list')) (1)](#unsolvable-constraints-message-not-in-stringsesxcli-vm-process-list-1)
+      1. [Unsolvable constraints: message (not in Strings({'execInstalledOnly'}): ('-i 0')) (1)](#unsolvable-constraints-message-not-in-stringsexecinstalledonly--i-0-1)
+      1. [Unsolvable constraints: message (not in Strings({'rm'}): ('*.log')) (1)](#unsolvable-constraints-message-not-in-stringsrm-log-1)
+      1. [Unsolvable constraints: message (not in Strings({'segfault'}): ('agetty')) (1)](#unsolvable-constraints-message-not-in-stringssegfault-agetty-1)
+      1. [Unsolvable constraints: message (not in Strings({'syslog config set'}): ('--reset loghost')) (1)](#unsolvable-constraints-message-not-in-stringssyslog-config-set---reset-loghost-1)
+      1. [Unsolvable constraints: message (not in Strings({'system permission set'}): ('--role Admin')) (1)](#unsolvable-constraints-message-not-in-stringssystem-permission-set---role-admin-1)
+      1. [Unsolvable constraints: message (not in Strings({'vib install'}): ('--force')) (1)](#unsolvable-constraints-message-not-in-stringsvib-install---force-1)
+      1. [Unsolvable constraints: network_traffic.cassandra.request.query (not in Strings({'*create*function*'}): ('*language*javascript*')) (1)](#unsolvable-constraints-network_trafficcassandrarequestquery-not-in-stringscreatefunction-languagejavascript-1)
+      1. [Unsolvable constraints: network_traffic.http.request.original (not in Strings({'MSOTlPn_Uri'}): ('DisplayMode')) (1)](#unsolvable-constraints-network_traffichttprequestoriginal-not-in-stringsmsotlpn_uri-displaymode-1)
+      1. [Unsolvable constraints: network_traffic.redis.query (not in Strings({'*CONFIG SET dir*'}): ('*/.ssh*')) (1)](#unsolvable-constraints-network_trafficredisquery-not-in-stringsconfig-set-dir-ssh-1)
+      1. [Unsolvable constraints: network_traffic.redis.query (not in Strings({'*CONFIG SET dir*'}): ('*/etc/cron*')) (1)](#unsolvable-constraints-network_trafficredisquery-not-in-stringsconfig-set-dir-etccron-1)
+      1. [Unsolvable constraints: network_traffic.redis.query (not in Strings({'*EVAL*'}): ('*string.rep*')) (1)](#unsolvable-constraints-network_trafficredisquery-not-in-stringseval-stringrep-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Clear-Host'}): ('Cloudflare ID:')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsclear-host-cloudflare-id-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'CopyFromScreen'}): ('System.Drawing.Bitmap')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringscopyfromscreen-systemdrawingbitmap-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Cryptography.AESManaged'}): ('CipherMode')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringscryptographyaesmanaged-ciphermode-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Invoke-WmiMethod'}): ('ComputerName')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsinvoke-wmimethod-computername-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'LsaCallAuthenticationPackage'}): ('KerbRetrieveEncodedTicketMessage')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringslsacallauthenticationpackage-kerbretrieveencodedticketmessage-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Microsoft.Office.Interop.Outlook'}): ('MAPI')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsmicrosoftofficeinteropoutlook-mapi-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'NdrClientCall'}): ('GetProcAddress')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsndrclientcall-getprocaddress-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'New-MailboxExportRequest'}): ('-FilePath')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsnew-mailboxexportrequest--filepath-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Set-MpPreference'}): ('DisableArchiveScanning')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsset-mppreference-disablearchivescanning-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'VirtualAlloc'}): ('WriteProcessMemory')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringsvirtualalloc-writeprocessmemory-1)
+      1. [Unsolvable constraints: powershell.file.script_block_text (not in Strings({'[System.Reflection.Assembly]::Load'}): ('FromBase64String')) (1)](#unsolvable-constraints-powershellfilescript_block_text-not-in-stringssystemreflectionassemblyload-frombase64string-1)
+      1. [Unsolvable constraints: process.command_line (not in Strings({'*\\*\*$*'}): ('* copy*')) (1)](#unsolvable-constraints-processcommand_line-not-in-strings--copy-1)
+      1. [Unsolvable constraints: process.command_line (not in Strings({'*com.apple.Safari*'}): ('*IncludeDevelopMenu*')) (1)](#unsolvable-constraints-processcommand_line-not-in-stringscomapplesafari-includedevelopmenu-1)
+      1. [Unsolvable constraints: process.command_line (not in Strings({'*csrutil*status*'}): ('*enabled*')) (1)](#unsolvable-constraints-processcommand_line-not-in-stringscsrutilstatus-enabled-1)
+      1. [Unsolvable constraints: process.command_line (not in Strings({'*drive.google.com*'}): ('*export=download*')) (1)](#unsolvable-constraints-processcommand_line-not-in-stringsdrivegooglecom-exportdownload-1)
+      1. [Unsolvable constraints: process.command_line (not in Strings({'*id_dsa*'}): ('*/home/*')) (1)](#unsolvable-constraints-processcommand_line-not-in-stringsid_dsa-home-1)
+      1. [Unsolvable constraints: process.command_line (not in Strings({'*snmptrap*'}): ('*zmservicename*')) (1)](#unsolvable-constraints-processcommand_line-not-in-stringssnmptrap-zmservicename-1)
+      1. [Unsolvable constraints: process.parent.executable (cannot be null) (1)](#unsolvable-constraints-processparentexecutable-cannot-be-null-1)
+      1. [Unsolvable constraints: process.pid (out of boundary, 1 <= 0 <= 4294967295) (1)](#unsolvable-constraints-processpid-out-of-boundary-1--0--4294967295-1)
+      1. [Unsolvable constraints: winlog.event_data.AttributeValue (not in Strings({'*1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;S-1-5-21-*'}): ('*1131f6aa-9c07-11d1-f79f-00c04fc2dcd2;;S-1-5-21-*')) (1)](#unsolvable-constraints-winlogevent_dataattributevalue-not-in-strings1131f6ad-9c07-11d1-f79f-00c04fc2dcd2s-1-5-21--1131f6aa-9c07-11d1-f79f-00c04fc2dcd2s-1-5-21--1)
+      1. [Unsolvable constraints: winlog.event_data.AttributeValue (not in Strings({'*827D319E-6EAC-11D2-A4EA-00C04F79F83A*'}): ('*803E14A0-B4FB-11D0-A0D0-00A0C90F574B*')) (1)](#unsolvable-constraints-winlogevent_dataattributevalue-not-in-strings827d319e-6eac-11d2-a4ea-00c04f79f83a-803e14a0-b4fb-11d0-a0d0-00a0c90f574b-1)
+      1. [Unsolvable constraints: winlog.event_data.param1 (not in Strings({'*FullControl*'}): ('*setsharingmode*')) (1)](#unsolvable-constraints-winlogevent_dataparam1-not-in-stringsfullcontrol-setsharingmode-1)
+      1. [Unsupported &keyword 'dll.Ext.relative_file_creation_time' constraint: < (1)](#unsupported-keyword-dllextrelative_file_creation_time-constraint--1)
+      1. [Unsupported &keyword 'dll.Ext.relative_file_creation_time' constraint: <= (1)](#unsupported-keyword-dllextrelative_file_creation_time-constraint--1)
+      1. [Unsupported &keyword 'kibana.alert.risk_score' constraint: > (1)](#unsupported-keyword-kibanaalertrisk_score-constraint--1)
+      1. [Unsupported &keyword 'ml_is_dga.malicious_probability' constraint: > (1)](#unsupported-keyword-ml_is_dgamalicious_probability-constraint--1)
+      1. [Unsupported &keyword 'o365.audit.OperationCount' constraint: >= (1)](#unsupported-keyword-o365auditoperationcount-constraint--1)
+      1. [Unsupported &keyword 'powershell.file.script_block_entropy_bits' constraint: >= (1)](#unsupported-keyword-powershellfilescript_block_entropy_bits-constraint--1)
+      1. [Unsupported &keyword 'powershell.file.script_block_length' constraint: > (1)](#unsupported-keyword-powershellfilescript_block_length-constraint--1)
+      1. [Unsupported &keyword 'problemchild.prediction_probability' constraint: > (1)](#unsupported-keyword-problemchildprediction_probability-constraint--1)
+      1. [sequence item 0: expected str instance, int found (1)](#sequence-item-0-expected-str-instance-int-found-1)
+
+## Skipped rules
+
+### Unsupported rule type: esql (399)
+
+399 rules:
+
+* AWS Access Token Used from Multiple Addresses
+* AWS Bedrock API Key Used for Destructive or Anti-Recovery Action
+* AWS Bedrock AgentCore Code Interpreter Accesses Instance Metadata Credentials
+* AWS Bedrock AgentCore Gateway Policy Engine Set to Log Only
+* AWS Bedrock AgentCore Gateway or Runtime Exposed via Public Resource Policy
+* AWS Bedrock AgentCore Runtime Command Accesses Instance Metadata Credentials
+* AWS Bedrock AgentCore Runtime Prompt Containing Credentials
+* AWS Bedrock AgentCore Runtime Prompt Targeting Credentials or Instance Metadata
+* AWS Bedrock Detected Multiple Attempts to use Denied Models by a Single User
+* AWS Bedrock Detected Multiple Validation Exception Errors by a Single User
+* AWS Bedrock Guardrails Detected Multiple Policy Violations Within a Single Blocked Request
+* AWS Bedrock Guardrails Detected Multiple Violations by a Single User Over a Session
+* AWS Bedrock High Risk Filesystem or Execution Tool Invocation
+* AWS Bedrock High-Frequency Single-Model Inference API Probing
+* AWS Bedrock Invocations without Guardrails Detected by a Single User Over a Session
+* AWS Bedrock Model Invocation From High Number of Countries
+* AWS Bedrock Model Invocation Impossible Travel
+* AWS Bedrock Model Prompt or Completion Containing Credentials
+* AWS Credentials Used from GitHub Actions and Non-CI/CD Infrastructure
+* AWS Discovery API Calls via CLI from a Single Resource
+* AWS EC2 Bulk User Data Enumeration
+* AWS EC2 LOLBin Execution via SSM SendCommand
+* AWS EC2 Multi-Region DescribeInstances API Calls
+* AWS EC2 Stop, Start, and User Data Modification Correlation
+* AWS ECR Repository or Registry Policy Granted Public Access
+* AWS EKS Creation or Modification of Sensitive Role
+* AWS EKS Multi-Resource Discovery
+* AWS EKS Pod Exec Cloud Instance Metadata Access
+* AWS EKS Pod Exec Potential Reverse Shell
+* AWS EKS Pod Exec Sensitive File or Credential Path Access
+* AWS EKS Pod Exec with Curl or Wget to HTTPS
+* AWS EKS Potential Endpoint Permission Enumeration Attempt Detected
+* AWS EKS Potential Endpoint Permission Enumeration Attempt by Anonymous User Detected
+* AWS EKS RBAC Wildcard Elevation on Existing Role
+* AWS EKS Rapid Secret GET Activity Against Multiple Objects
+* AWS IAM Credentials Added to a Bedrock API Key Phantom User
+* AWS IAM Long-Term Access Key Correlated with Elevated Detection Alerts
+* AWS IAM User Console Login from Multiple Geolocations
+* AWS IAM User Created Access Keys For Another User
+* AWS IAM User Self-Created Access Key Subsequently Used
+* AWS Lambda Function High-Frequency Invocation by a Single Principal
+* AWS Lambda Function Invoked Cross-Account
+* AWS Lateral Movement from Kubernetes SA via AssumeRoleWithWebIdentity
+* AWS Potential Cryptomining via ECS Task Definition Deployment
+* AWS Rare Source AS Organization Activity
+* AWS S3 Object Encryption Using External KMS Key
+* AWS S3 Rapid Bucket Posture API Calls from a Single Principal
+* AWS S3 Static Site JavaScript File Uploaded
+* AWS SES Email Identity Verified Then Deleted
+* AWS SSM Data Channel Created for Session Targeted to Another Node
+* AWS STS GetCallerIdentity Bulk Account Enumeration
+* AWS SageMaker Execution Role Passed by Unusual Principal
+* AWS SageMaker Notebook Lifecycle Configuration With Suspicious Script Content
+* AWS Service Quotas Multi-Region GetServiceQuota Requests
+* Agent Spoofing - Multiple Hosts Using Same Agent
+* Alerts From Multiple Integrations by Destination Address
+* Alerts From Multiple Integrations by Source Address
+* Alerts From Multiple Integrations by User Name
+* Alerts in Different ATT&CK Tactics by Host
+* Anthropic Activity from a Suspicious User Agent
+* Anthropic Admin API Key Created
+* Anthropic Admin API Key Deleted
+* Anthropic Admin Role Assigned to User
+* Anthropic Artifact Shared Publicly
+* Anthropic Compliance API Key Created
+* Anthropic Compliance API Logging Disabled
+* Anthropic Compliance Audit Log Export Accessed
+* Anthropic Excessive Chat Access Failures
+* Anthropic Excessive Chat Creation
+* Anthropic Excessive Chat Deletion
+* Anthropic Excessive Chat Snapshot Creation
+* Anthropic Extra Usage Spend Limit Deleted
+* Anthropic High File Upload Activity
+* Anthropic Impossible Travel Login
+* Anthropic Magic Link Second Factor Disabled
+* Anthropic Multiple Authentication Failures
+* Anthropic Organization Data Export Accessed
+* Anthropic Organization Deletion
+* Anthropic Organization Domain Boundary Changed
+* Anthropic Organization IP Restriction Deleted
+* Anthropic Organization Member and Group Enumeration
+* Anthropic Organization User Invite Sent
+* Anthropic Primary Owner Transferred
+* Anthropic SSO Disabled or Connection Removed
+* Anthropic Session Reuse Impossible Travel
+* Anthropic User Activity From High Number of Countries
+* Azure AD Graph Access with Suspicious User-Agent
+* Azure AD Graph High 4xx Error Ratio from User
+* Azure AD Graph Potential Enumeration (ROADrecon)
+* Azure AKS Multi-Resource Setup Discovery
+* Azure AKS Pod Exec Potential Reverse Shell
+* Azure Compute Snapshot Created by Unusual Source ASN
+* Azure Diagnostic Settings Deleted
+* Azure Key Vault Excessive Secret or Key Retrieved
+* Azure Key Vault Multi-Vault Secret Retrieval Burst by Application
+* Azure OpenAI Insecure Output Handling
+* Azure Resource Group Deleted by Unusual Principal
+* Azure Run Command Correlated with Process Execution
+* Cobalt Strike Command and Control Beacon
+* Command Line Obfuscation via Whitespace Padding
+* Container Image Built Inside a Container
+* Correlated Alerts on Similar User Identities
+* Curl Download Activity from npm Package Install
+* Curl and Multiple HTTP Client Families from One External IP
+* Detection Alert on a Process Exhibiting CPU Spike
+* Dynamic IEX Reconstruction via Method String Access
+* ESXi Host Prepared for an Unsigned Install
+* ESXi Multiple Logon Failures by User and Source
+* Elastic Defend Alert from Package Manager Install Ancestry
+* Elastic Defend Alerts from GenAI Utility or Descendant
+* Elastic Defend and Email Alerts Correlation
+* Elastic Defend and Network Security Alerts Correlation
+* Endpoint Discovery Commands Followed by IMDS Requests
+* Entra ID Actor Token User Impersonation Abuse
+* Entra ID Application Self-Assigned to Privileged Role
+* Entra ID Concurrent Sign-in with Suspicious Properties
+* Entra ID Device-Bound PRT Replay via First-Party App from Unusual IP
+* Entra ID Deviceless Windows Hello Sign-in Followed by Device Registration
+* Entra ID End-User Consent to Application with High-Risk Delegated Scopes
+* Entra ID Federated Identity Credential Modified
+* Entra ID Illicit Consent Grant via Registered Application
+* Entra ID MFA TOTP Brute Force Attempted
+* Entra ID Managed Device Client Sign-In to Graph Enumeration
+* Entra ID Multiple Device Registrations by a Single User
+* Entra ID OAuth Device Code Flow with Concurrent Sign-ins
+* Entra ID OAuth Flow by Microsoft Authentication Broker to Device Registration Service (DRS)
+* Entra ID OAuth User Impersonation to Microsoft Graph
+* Entra ID Passkey Sign-In with Nonattestable Authenticator AAGUID
+* Entra ID Passkey Sign-In with Unusual Authenticator AAGUID
+* Entra ID Password Reset of Another User
+* Entra ID Potential Passkey Downgrade
+* Entra ID Privileged Role Assigned to Another Account
+* Entra ID Sign-in Brute Force Attempted (Microsoft 365)
+* Entra ID User Sign-in Brute Force Attempted
+* Excessive Sudo Authentication Failures via macOS Security Events
+* File Transfer Utility Launched from Unusual Parent
+* First Seen Network Flow Exporter
+* First Seen Network Flow Exporter Followed by Suspicious Source Activity
+* First Time Seen DNS Query to RMM Domain
+* First-Time FortiGate Administrator Login
+* FortiGate Administrator Login from Multiple IP Addresses
+* FortiGate FortiCloud SSO Login from Unusual Source
+* GCP Secret Manager ListSecrets Across Multiple Projects
+* GCP Vertex AI Caller Activity From High Number of Countries
+* GCP Vertex AI Caller Impossible Travel
+* GCP Vertex AI Elevated Safety Rating on Response
+* GCP Vertex AI High GenerateContent Volume From Single IP
+* GCP Vertex AI High Request and Token Volume
+* GCP Vertex AI Jailbreak Prompt Heuristics
+* GCP Vertex AI Prompt or Response Containing Credentials
+* GCP Vertex AI Publisher Model Config Modified
+* GCP Vertex AI Repeated Assistant Refusals
+* GCP Vertex AI Response Blocked by Safety Filters
+* GCP Vertex AI Safety Filters Set to BLOCK_NONE
+* GKE API Request Failure Burst by User
+* GKE Anonymous Endpoint Permission Enumeration
+* GKE Certificate Signing Request Self-Approved
+* GKE Certificate Signing Request for Privileged Identity
+* GKE Endpoint Permission Enumeration
+* GKE Multi-Resource Discovery
+* GKE Rapid Secret GET Activity Against Multiple Objects
+* GKE Sensitive RBAC Change Followed by Workload Modification
+* GenAI Agent Instruction File Written to Downloads
+* GenAI Prompt Contains Base64-Encoded Payload
+* GenAI Prompt Contains Leaked Credential
+* GitHub API Failed Access Burst
+* GitHub API Sensitive Resource Enumeration
+* GitHub Actions Workflow Modification Blocked
+* GitHub Actions Workflow Run Rapidly Deleted
+* GitHub Actions or Integration Secret Created
+* GitHub Activity from Credential Scanner User Agent
+* GitHub Activity on a Private Repository from an Unusual ASN
+* GitHub Advanced Security Disabled
+* GitHub Audit Log Streaming Configuration Modified or Deleted
+* GitHub Dependabot Alerts or Security Updates Disabled
+* GitHub Exfiltration via High Number of Repository Clones by User
+* GitHub Exfiltration via High Number of Repository ZIP Downloads
+* GitHub Fine-Grained PAT Auto-Approve Enabled
+* GitHub IP Allow List Modified
+* GitHub MFA Requirement Disabled
+* GitHub OAuth App Access Restrictions Disabled
+* GitHub OAuth Application Authorized
+* GitHub Organization Removed or Transferred from Enterprise
+* GitHub Outside Collaborator Added to Repository
+* GitHub PAT Access Restriction Disabled
+* GitHub Payment Method Removed
+* GitHub Private Repository Forking Enabled
+* GitHub Repository Transferred Out of Organization
+* GitHub SAML SSO Disabled
+* GitHub SSH Certificate Authority or Requirement Modified
+* GitHub SSH or Deploy Key Added
+* GitHub SSO Recovery Codes Activity
+* GitHub Secret Scanning Alert for a Publicly Leaked Secret
+* GitHub Secret Scanning Push Protection Bypassed or Disabled
+* GitHub Sign-in from Unrecognized Device
+* GitHub Token Clone Push or ZIP from Unusual ASN
+* GitHub Webhook Created or Configuration Changed
+* Google Workspace Device Registration Burst for Single User
+* Google Workspace Impossible Travel Login
+* Halfbaked Command and Control Beacon
+* High Confidence Malicious GenAI Assistant Response
+* High Confidence Prompt Injection in a GenAI User Message
+* High Number of Closed Pull Requests by User
+* High Number of Egress Network Connections from Unusual Executable
+* High Number of Protected Branch Force Pushes by User
+* Kubernetes Creation or Modification of Sensitive Role
+* Kubernetes Multi-Resource Discovery
+* Kubernetes Pod Exec Cloud Instance Metadata Access
+* Kubernetes Pod Exec Potential Reverse Shell
+* Kubernetes Pod Exec Sensitive File or Credential Path Access
+* Kubernetes Pod Exec with Curl or Wget to HTTPS
+* Kubernetes Potential Endpoint Permission Enumeration Attempt Detected
+* Kubernetes Potential Endpoint Permission Enumeration Attempt by Anonymous User Detected
+* Kubernetes RBAC Wildcard Elevation on Existing Role
+* Kubernetes Rapid Secret GET Activity Against Multiple Objects
+* Kubernetes Secret or ConfigMap Access via Azure Arc Proxy
+* LLM-Based Attack Chain Triage by Host
+* LLM-Based Compromised User Triage by User
+* LLM-Based Curl Activity Triage
+* LLM-Based Curl Activity Triage via Auditd
+* LLM-Based Wget Activity Triage
+* LLM-Based Wget Activity Triage via Auditd
+* LSASS Process Access via Windows API
+* Lateral Movement Alerts from a Newly Observed Source Address
+* Lateral Movement Alerts from a Newly Observed User
+* Launch Item Registration with Suspicious Executable Path via macOS Security Events
+* Long Base64 Encoded Command via Scripting Interpreter
+* Lure-Themed Internet-Delivered RMM Executable
+* M365 Azure Monitor Alert Email with Financial or Billing Theme
+* M365 Exchange Inbox Rule with Obfuscated Name
+* M365 Identity Login from Atypical Region
+* M365 Identity OAuth Flow by First-Party Microsoft App from Multiple IPs
+* M365 Identity User Account Lockouts
+* M365 Identity User Brute Force Attempted
+* M365 OneDrive/SharePoint Excessive File Downloads
+* M365 or Entra ID Identity Sign-in from a Suspicious Source
+* Microsoft Entra ID Impossible Travel Sign-in
+* Microsoft Foundry High Request and Token Volume
+* Microsoft Foundry Jailbreak Detected
+* Microsoft Foundry Prompt or Completion Containing Credentials
+* Microsoft Foundry Repeated Assistant Refusals
+* Microsoft Foundry Subscription Key Impossible Travel
+* Microsoft Graph Application Directory Reconnaissance with Denied Requests
+* Microsoft Graph Multi-Category Reconnaissance Burst
+* Multi-Cloud CLI Token and Credential Access Commands
+* Multiple Alerts Involving a User
+* Multiple Alerts in Same ATT&CK Tactic by Host
+* Multiple Alerts on a Host Exhibiting CPU Spike
+* Multiple Cloud Secrets Accessed by Source Address
+* Multiple Credential Access by VS Code or Cursor IDE Descendant
+* Multiple DHCP Servers Responding to the Same Transaction
+* Multiple Device Token Hashes for Single Okta Session
+* Multiple Elastic Defend Alerts by Agent
+* Multiple Elastic Defend Alerts from a Single Process Tree
+* Multiple Elastic Defend Alerts from an Agentic Attack
+* Multiple External EDR Alerts by Host
+* Multiple Logon Failure from the same Source Address
+* Multiple Machine Learning Alerts by Influencer Field
+* Multiple Okta User Authentication Events with Same Device Token Hash
+* Multiple RMM Vendors Queried by a Single DNS Client
+* Multiple Rare Elastic Defend Behavior Rules by Host
+* Multiple Remote Management Tool Vendors on Same Host
+* Multiple SonicWall Login Failures Followed by Successful Login
+* Multiple Vulnerabilities by Asset via Wiz
+* New GitHub Self Hosted Action Runner
+* Newly Observed Elastic Defend Behavior Alert
+* Newly Observed FortiGate Alert
+* Newly Observed High Severity Detection Alert
+* Newly Observed High Severity Suricata Alert
+* Newly Observed IPSEC NAT Traversal Peer
+* Newly Observed Palo Alto Network Alert
+* Newly Observed Process Exhibiting High CPU Usage
+* Newly Observed ScreenConnect Host Server
+* Okta AiTM Session Cookie Replay
+* Okta Successful Login After Credential Attack
+* Okta User Sessions Started from Different Geolocations
+* OpenAI ChatGPT Enterprise Account Owner Role Assigned
+* OpenAI ChatGPT Enterprise App Authentication Linked
+* OpenAI ChatGPT Enterprise Assistant Advises Credential Rotation After Suspected Exposure
+* OpenAI ChatGPT Enterprise Authentication from a Suspicious User Agent
+* OpenAI ChatGPT Enterprise Codex Access Token Created
+* OpenAI ChatGPT Enterprise Codex Prompt Containing Credentials
+* OpenAI ChatGPT Enterprise Codex Security Scan Configuration Changed
+* OpenAI ChatGPT Enterprise Conversation Message Containing Credentials
+* OpenAI ChatGPT Enterprise Conversation Shared
+* OpenAI ChatGPT Enterprise Custom Agent Published
+* OpenAI ChatGPT Enterprise Custom Agent Trigger Changed
+* OpenAI ChatGPT Enterprise Domain Created
+* OpenAI ChatGPT Enterprise Excessive Conversation Deletion
+* OpenAI ChatGPT Enterprise Gmail Message Sent via Connector
+* OpenAI ChatGPT Enterprise Google Drive Download Burst
+* OpenAI ChatGPT Enterprise Google Drive Sensitive Query Burst
+* OpenAI ChatGPT Enterprise High Codex MCP Tool Diversity
+* OpenAI ChatGPT Enterprise High File Download Activity
+* OpenAI ChatGPT Enterprise Impossible Travel Login
+* OpenAI ChatGPT Enterprise Jailbreak Prompt Heuristics
+* OpenAI ChatGPT Enterprise Memory Deleted
+* OpenAI ChatGPT Enterprise Multiple Authentication Failures
+* OpenAI ChatGPT Enterprise Repeated Assistant Refusals
+* OpenAI ChatGPT Enterprise Resources Sharing Updated
+* OpenAI ChatGPT Enterprise Slack Query Burst
+* OpenAI ChatGPT Enterprise Suspicious Gmail Discovery
+* OpenAI ChatGPT Enterprise User Activity From High Number of Countries
+* OpenAI ChatGPT Enterprise User Invite Sent
+* OpenAI ChatGPT Enterprise Workspace Feature Toggled
+* OpenAI ChatGPT Enterprise Workspace Log File Deleted
+* OpenAI ChatGPT Enterprise Workspace Log Files Accessed
+* Persistence via a Hidden Plist Filename via macOS Security Events
+* Possible FIN7 DGA Command and Control Behavior
+* Potential AWS Bedrock AgentCore Execution Role Credential Replay
+* Potential Abuse of Resources by High Token Count and Large Response Sizes
+* Potential Account Takeover - Logon from New Source IP
+* Potential Account Takeover - Mixed Logon Types
+* Potential Agentic Offensive Frameworks User Agent
+* Potential Azure OpenAI Model Theft
+* Potential CertiGhost AD CS Machine Identity Mismatch (CVE-2026-54121)
+* Potential ClickFix Command via Windows Run Dialog
+* Potential Credential Discovery via Recursive Grep
+* Potential DHCP Starvation via High Client MAC Cardinality
+* Potential DNS Exfiltration via Excessive Chunked Queries
+* Potential DNS Rebinding from Public to Private Address
+* Potential DNS Tunneling via NULL or Long DNS Queries
+* Potential Denial of Azure OpenAI ML Service
+* Potential Dynamic IEX Reconstruction via Environment Variables
+* Potential Entra ID PRT Extraction via BrowserCore
+* Potential Evasion via Boot Time Removal Tool
+* Potential FileFix Command via Windows Explorer Address Bar
+* Potential Linux Local Account Brute Force Detected
+* Potential Malicious PowerShell Based on Alert Correlation
+* Potential Malware-Driven SSH Brute Force Attempt
+* Potential Masquerading as Svchost
+* Potential NFS Destructive Operation Burst
+* Potential Network Scan Detected
+* Potential Okta Brute Force (Device Token Rotation)
+* Potential Okta Brute Force (Multi-Source)
+* Potential Okta Credential Stuffing (Single Source)
+* Potential Okta Password Spray (Multi-Source)
+* Potential Okta Password Spray (Single Source)
+* Potential On-Path Relay in a TCP Flow
+* Potential Password Spraying Attack via SSH
+* Potential Port Scanning Activity from Compromised Host
+* Potential PowerShell Obfuscation via Backtick-Escaped Variable Expansion
+* Potential PowerShell Obfuscation via Character Array Reconstruction
+* Potential PowerShell Obfuscation via Concatenated Dynamic Command Invocation
+* Potential PowerShell Obfuscation via High Numeric Character Proportion
+* Potential PowerShell Obfuscation via High Special Character Proportion
+* Potential PowerShell Obfuscation via Invalid Escape Sequences
+* Potential PowerShell Obfuscation via Reverse Keywords
+* Potential PowerShell Obfuscation via Special Character Overuse
+* Potential PowerShell Obfuscation via String Concatenation
+* Potential PowerShell Obfuscation via String Reordering
+* Potential Process Self-Deletion
+* Potential RMM Execution from a Commonly Abused Web Service
+* Potential Ransomware Behavior - Note Files by System
+* Potential SIP Extension Enumeration
+* Potential SIP REGISTER Brute Force
+* Potential SQL Injection Against Microsoft SQL Server
+* Potential SSH Brute Force Detected via macOS Security Events
+* Potential Self-Signed TLS Certificate Recently Issued on External Connection
+* Potential Spike in Web Server Error Logs
+* Potential Subnet Scanning Activity from Compromised Host
+* Potential Web Server Compromise from Multiple Alerts
+* Potential Widespread Malware Infection Across Multiple Hosts
+* PowerShell Obfuscation via Negative Index String Reversal
+* Privilege Escalation via Parallels Appliance Extract Argument Injection
+* Privileged Accounts Brute Force
+* RMM Software Installation from a Commonly Abused Web Service
+* RMM Software Installation from an Internet-Originated MSI
+* Rare Connection to WebDAV Target
+* Repeated Stalled TLS Handshakes via ALPN acme-tls/1 Extension
+* SSFileCopyReceiver Writing to Common Persistence Locations
+* SSFileCopySender Executed as Root
+* Scheduled Job Creation via At Utility Inside a Container
+* Sensitive Audit Policy Sub-Category Disabled
+* Several Failed Protected Branch Force Pushes by User
+* Shell or Suspicious Process Spawned by Ray Worker
+* Splunk Enterprise PostgreSQL Backup-to-Restore Potential RCE Sequence
+* Successful AMQP Multi-Queue Purge Burst
+* Suspected Lateral Movement from Compromised Host
+* Suspicious AWS S3 Connection via Script Interpreter
+* Suspicious Command Execution from Visual Studio Code
+* Suspicious IDE Extension Installation from VSIX
+* Suspicious PowerShell from npm Package Install
+* Suspicious Python Shell Command Execution
+* Suspicious TCC Access Granted for User Folders
+* Unusual Azure VM Extension Detected
+* Unusual Base64 Encoding/Decoding Activity
+* Unusual DNS Request to Suspicious Top Level Domain
+* Unusual High Confidence Content Filter Blocks Detected
+* Unusual High Denied Sensitive Information Policy Blocks Detected
+* Unusual High Denied Topic Blocks Detected
+* Unusual High Word Policy Blocks Detected
+* Unusual Process Resolving AWS ECS Agent Communication Service Endpoint
+* Web Server Discovery or Fuzzing Activity
+* Web Server Local File Inclusion Activity
+* Web Server Potential Command Injection Request
+* Web Server Potential Remote File Inclusion Activity
+* Web Server Potential Spike in Error Response Codes
+* Web Server Suspicious User Agent Requests
+
+### Unsupported rule type: new_terms (279)
+
+279 rules:
+
+* AWS API Activity from Uncommon S3 Client by Rare User
+* AWS Account Discovery By Rare User
+* AWS Backup Recovery Point Deleted by Unusual User
+* AWS Batch Job Submitted with Container Override by Unusual Identity
+* AWS Bedrock Agent or Action Group Manipulation
+* AWS Bedrock AgentCore Execution Role Used Outside Its Runtime
+* AWS Bedrock AgentCore Resource Credential Retrieved by New Principal
+* AWS Bedrock Knowledge Base or RAG Data Source Tampering
+* AWS Bedrock Resource-Based Policy Modified or Deleted
+* AWS Bedrock Third-Party or External Knowledge Base Associated to Agent
+* AWS CLI Command with Custom Endpoint URL
+* AWS Cognito Unauthenticated Identity Pool Credentials Issued
+* AWS Control Plane Access by Suspicious Process
+* AWS Discovery API Calls from VPN ASN for the First Time by Identity
+* AWS DynamoDB Scan by Unusual User
+* AWS DynamoDB Table Exported to S3
+* AWS EC2 CreateKeyPair by New Principal from Non-Cloud AS Organization
+* AWS EC2 EBS Snapshot Created by Rare User
+* AWS EC2 Instance Launched With User Data by Rare User
+* AWS EC2 NACL Entry Created or Replaced Allowing All Traffic by New Identity
+* AWS EC2 Role GetCallerIdentity from New Source AS Organization
+* AWS EC2 Route Table Created
+* AWS EC2 Route Table Modified or Deleted
+* AWS EC2 Unauthorized Admin Credential Fetch via Assumed Role
+* AWS EC2 User Data Retrieval for EC2 Instance
+* AWS EKS Anonymous Request Authorized by Unusual User Agent
+* AWS EKS Forbidden Request from Unusual User Agent
+* AWS EKS Suspicious Self-Subject Review via Unusual User Agent
+* AWS EKS Unusual Decision by User Agent
+* AWS EKS Unusual Kubernetes Sensitive Workload Modification
+* AWS First Occurrence of STS GetFederationToken Request by User
+* AWS IAM API Calls via Temporary Session Tokens
+* AWS IAM Assume Role Policy Update
+* AWS IAM Create User via Assumed Role on EC2 Instance
+* AWS IAM Customer-Managed Policy Attached to Role by Rare User
+* AWS IAM Long-Term Access Key First Seen from Source IP
+* AWS IAM OIDC Provider Created by Rare User
+* AWS IAM Password Policy Recon by Rare User
+* AWS IAM Permission Boundary or Guardrail Policy Deleted by Unusual Identity
+* AWS IAM User Console Login Without MFA
+* AWS Lambda Function Deletion by Unusual User
+* AWS Lambda Function Invoked by an Unusual Principal
+* AWS Lambda Function Invoked from an Unusual Source ASN
+* AWS S3 Bucket ACL Modified to Allow Public Access by New Identity
+* AWS S3 Unauthenticated Bucket Access by Rare Source
+* AWS SES Full Access Policy Attached to IAM Entity by Unusual User
+* AWS SNS Rare Protocol Subscription by User
+* AWS SNS Topic Created by Rare User
+* AWS SNS Topic Message Publish by Rare User
+* AWS SSM Command Document Created by Rare User
+* AWS SSM Inventory Reconnaissance by Rare User
+* AWS SSM Session Started to EC2 Instance
+* AWS SSM `SendCommand` Execution by Rare User
+* AWS SSM `SendCommand` with Run Shell Command Parameters
+* AWS STS AssumeRole with New MFA Device
+* AWS STS AssumeRoot by Rare User and Member Account
+* AWS STS GetCallerIdentity API Called for the First Time
+* AWS STS Role Assumption by Service
+* AWS STS Role Assumption by User
+* AWS STS Role Chaining
+* AWS Service Quota Increase Requested by Rare Identity
+* AWS Systems Manager SecureString Parameter Request with Decryption Flag
+* Abnormal Process ID or Lock File Created
+* Account or Group Discovery via Built-In Tools
+* Anthropic MCP Server Created
+* Anthropic Sensitive Claude Project Role Assigned to User
+* Authentication via Unusual PAM Grantor
+* AzCopy or Azure Storage Explorer Usage on Unusual Host
+* Azure AD Graph Access with Unusual Client and User
+* Azure AD Graph Access with Unusual User and ASN
+* Azure Arc Cluster Credential Access by Identity from Unusual Source
+* Azure Compute Restore Point Collection Deleted by Unusual User
+* Azure Compute Snapshot Deletion by Unusual User and Resource Group
+* Azure Compute VM Command Executed
+* Azure Key Vault Modified
+* Azure Key Vault Unusual Secret Key Usage
+* Azure Storage Account Blob Public Access Enabled
+* Azure Storage Account Deletion by Unusual User
+* Azure Storage Account Keys Accessed by Privileged User
+* Azure Storage Anonymous Blob Access to Unusual Resource
+* Azure Storage Blob Retrieval via AzCopy
+* Azure VM Extension CRUD Operation with Unusual Source ASN
+* Azure VM Managed Run Command Created or Updated with Unusual Principal
+* Azure VM Serial Console Connection with Unusual User and ASN
+* Azure WireServer Unusual Process Connection
+* DPKG Package Installed by Unusual Parent Process
+* Delegated Managed Service Account Modification by an Unusual User
+* Deprecated - Unusual Discovery Activity by User
+* Deprecated TLS Version or Weak Cipher Negotiated Externally
+* Direct Process Execution via Background Utility
+* Discovery of Internet Capabilities via Built-in Tools
+* Entra ID App Permission Grant by Rare User
+* Entra ID Conditional Access MFA Bypass with Unusual User, Client and Source ASN
+* Entra ID Conditional Access Policy (CAP) Modified
+* Entra ID Device with ROADtools Default OS Build (Entity Analytics)
+* Entra ID Device-Bound PRT from Unusual Device IP
+* Entra ID Elevated Access to User Access Administrator
+* Entra ID External Authentication Methods (EAM) Modified
+* Entra ID Non-Passkey Sign-In with Unusual Browser and OS
+* Entra ID OAuth Authorization Code Grant for Unusual User, App, and Resource
+* Entra ID OAuth Device Code Grant by Unusual User
+* Entra ID OAuth ROPC Grant Login Detected
+* Entra ID OAuth user_impersonation Scope for Unusual User and Client
+* Entra ID Phishing Kit Default OS Build (Entity Analytics)
+* Entra ID ROPC Authentication with Unknown Client ID
+* Entra ID Service Principal Credentials Created by Unusual User
+* Entra ID Service Principal Federated Credential Authentication by Unusual Client
+* Entra ID Service Principal with Unusual Source ASN
+* Entra ID Sharepoint or OneDrive Accessed by Unusual Client
+* Entra ID User Created or Deleted by Unusual UPN
+* Entra ID User Sign-In via Unusual Legacy Authentication Client
+* Entra ID User Sign-in with Unusual Authentication Type
+* Entra ID User Sign-in with Unusual Client
+* Entra ID User Sign-in with Unusual Non-Managed Device
+* Entra ID Windows Hello for Business Credential Registered
+* Entra ID Windows Hello or Passkey Sign-in from Unregistered Device
+* Enumeration of Kernel Modules via Proc
+* Enumeration of Privileged Local Groups Membership
+* Execution of an Unsigned Service
+* Execution via MSSQL xp_cmdshell Stored Procedure
+* File Creation in /var/log via Suspicious Process
+* File Creation in World-Writable Directory by Unusual Process
+* File Permission Modification in Writable Directory
+* First Occurrence GitHub Event for a Personal Access Token (PAT)
+* First Occurrence of GitHub Repo Interaction From a New IP
+* First Occurrence of GitHub User Interaction with Private Repo
+* First Occurrence of IP Address For GitHub Personal Access Token (PAT)
+* First Occurrence of IP Address For GitHub User
+* First Occurrence of Okta User Session Started via Proxy
+* First Occurrence of Personal Access Token (PAT) Use For a GitHub User
+* First Occurrence of Private Repo Event from Specific GitHub Personal Access Token (PAT)
+* First Occurrence of User Agent For a GitHub Personal Access Token (PAT)
+* First Occurrence of User-Agent For a GitHub User
+* First Occurrence of a PHP Fatal Error on a Web Server
+* First Occurrence of a Web Server Segmentation Fault
+* First Seen External MQTT Broker Connection
+* First Seen SonicWall Remote Access Login by User and Source
+* First Time AWS CloudFormation Stack Creation
+* First Time GCP Vertex AI Agent Engine Sandbox Code Execution by User and Source ASN
+* First Time GCP Vertex AI Inference by Caller from Source ASN
+* First Time Python Accessed Sensitive Credential Files
+* First Time Python Created a LaunchAgent or LaunchDaemon
+* First Time Python Spawned a Shell on Host
+* First Time Seen AWS Secret Value Accessed in Secrets Manager
+* First Time Seen Account Performing DCSync
+* First Time Seen Driver Loaded
+* First Time Seen Google Workspace OAuth Login from Third-Party Application
+* First Time Seen Memcached Writer
+* First Time Seen NFS AUTH_SYS Root UID Access
+* First Time Seen NewCredentials Logon Process
+* First Time Seen RMM Service Hostname from Network DNS
+* First Time Seen RMM Signer Across the Environment
+* First Time Seen Remote Monitoring and Management Tool
+* First Time Seen Removable Device
+* First-Seen Brotli-Compressed Chunked HTTP POST to Destination
+* First-Time Destructive MongoDB Command from a Client IP
+* FortiGate Administrator Account Creation from Unusual Source
+* GCP Compute Snapshot Created by Rare User
+* GCP IAM Service Account Impersonation Role Granted
+* GKE Anonymous Request Authorized by Unusual User Agent
+* GKE Forbidden Request from Unusual User Agent
+* GKE Secret Access via Unusual User Agent
+* GKE Secrets List from Unusual Source AS Organization
+* GKE Unusual Sensitive Workload Modification
+* GKE User Exec into Pod
+* GenAI Process Connection to Unusual Domain
+* GitHub Actions Unusual Bot Push to Repository
+* GitHub Protected Branch Settings Changed
+* GitHub Token Activity from Unusual User Agent
+* Google Workspace User Login with Unusual ASN
+* Google Workspace User Sign-in from Atypical Device Type
+* Hardware and Virtualization Discovery via Built-In Tools
+* Interactive Shell Launched via Unusual Parent Process in a Container
+* Kernel Object File Creation
+* Kill Command Execution
+* Kubernetes Anonymous Request Authorized by Unusual User Agent
+* Kubernetes Forbidden Request from Unusual User Agent
+* Kubernetes Pod Creation Using Common Debug or Base Images
+* Kubernetes Secret Access via Unusual User Agent
+* Kubernetes Suspicious Self-Subject Review via Unusual User Agent
+* LSASS Memory Dump Handle Access
+* Linux Audio Recording Activity Detected
+* Linux Clipboard Activity Detected
+* Linux System Information Discovery
+* Linux System Information Discovery via Getconf
+* Linux Video Recording or Screenshot Activity Detected
+* M365 Exchange Inbox Phishing Evasion Rule Created
+* M365 Exchange Mailbox Accessed by Unusual Client
+* M365 Exchange Mailbox High-Risk Permission Delegated
+* M365 Identity Device Code Grant by an Unusual User (Non-Compliant Device)
+* M365 Identity Device Code Grant with Unusual User and ASN
+* M365 Identity OAuth Illicit Consent Grant by Rare Client and User
+* M365 Identity OAuth ROPC Grant via Legacy Authentication Client
+* M365 Identity Unusual SSO Authentication Errors for User
+* M365 SharePoint/OneDrive File Access via PowerShell
+* Microsoft Build Engine Started an Unusual Process
+* Microsoft Build Engine Started by a Script Process
+* Microsoft Foundry Keys or Connection Secrets Accessed by New Principal
+* Microsoft Graph Email Access by Unusual User and Client
+* Microsoft Graph Request User Impersonation by Unusual Client
+* Modification of Dynamic Linker Preload Shared Object
+* Network Activity Detected via Kworker
+* Network Traffic Capture via CAP_NET_RAW
+* New USB Storage Device Mounted
+* Newly Observed RC4 Kerberos Service Ticket Request
+* Newly Seen Commonly Abused Network Scanner
+* Okta Sign-In Events via Third-Party IdP
+* OpenAI ChatGPT Enterprise Unusual Codex MCP Tool Call
+* OpenAI ChatGPT Enterprise Unusual Codex Plugin Installed
+* OpenAI ChatGPT Enterprise Unusual MCP App Activity
+* Potential Credential Access via DCSync
+* Potential Fileless Execution via Unusual memfd Create Call
+* Potential HTTP Downgrade Attack
+* Potential ICMP Tunneling Activity to the Internet
+* Potential Pass-the-Hash (PtH) Attempt
+* Potential Privilege Escalation via Linux DAC permissions
+* Potential Shadow File Read via Command Line Utilities
+* Potential Third-Party Cloud Storage Client Execution
+* Privileged Docker Container Creation
+* Process Backgrounded by Unusual Parent
+* Process Discovery via Built-In Applications
+* Protected Storage Service Access via SMB
+* RPM Package Installed by Unusual Parent Process
+* Rare SMB Connection to the Internet
+* Remote File Creation in World Writeable Directory
+* Remote File Creation in World Writeable Directory on macOS
+* SMB (Windows File Sharing) Activity from the Internet
+* SMB (Windows File Sharing) Activity to the Internet
+* SSH Authorized Keys File Activity
+* Security Configuration Discovery via Built-In Tools
+* Sensitive Files Compression
+* Shared Object Created by Previously Unknown Process
+* Successful Application SSO from Rare Unknown Client Device
+* Successful SSH Authentication from Unusual IP Address
+* Successful SSH Authentication from Unusual SSH Public Key
+* Successful SSH Authentication from Unusual User
+* Suspicious Instance Metadata Service (IMDS) API Request
+* Suspicious Modprobe File Event
+* Suspicious Named Pipe Creation
+* Suspicious Network Activity to the Internet by Previously Unknown Executable
+* Suspicious Path Invocation from Command Line
+* Suspicious PowerShell Engine ImageLoad
+* Suspicious Sysctl File Event
+* Suspicious System Commands Executed by Previously Unknown Executable
+* Suspicious UID Change to Root via Python
+* Svchost spawning Cmd
+* System Binary Symlink to Suspicious Location
+* System Network Connections Discovery
+* System Owner/User Discovery Linux
+* Systemd Service Started by Unusual Parent Process
+* Thrift RPC Method from an External Client
+* UID Elevation from Previously Unknown Executable
+* Unauthorized Scope for Public App OAuth2 Token Grant with Client Credentials
+* Uncommon DNS Request via Bun or Node.js
+* Unknown Execution of Binary with RWX Memory Region
+* Unusual AWS S3 Object Encryption with SSE-C
+* Unusual Child Execution via Web Server
+* Unusual Command Execution via Web Server
+* Unusual Discovery Signal Alert with Unusual Process Executable
+* Unusual Execution from Kernel Thread (kthreadd) Parent
+* Unusual Exim4 Child Process
+* Unusual File Creation via Web Server
+* Unusual File Operation by dns.exe
+* Unusual Interactive Shell Launched from System User
+* Unusual Kernel Module Enumeration
+* Unusual Kubernetes Sensitive Workload Modification
+* Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments
+* Unusual Login via System User
+* Unusual Network Connection to Suspicious Top Level Domain
+* Unusual Network Connection to Suspicious Web Service
+* Unusual Pkexec Execution
+* Unusual Preload Environment Variable Process Execution
+* Unusual Process Modifying GenAI Configuration File
+* Unusual Remote File Creation
+* Unusual SSHD Child Process
+* Unusual Scheduled Task Update
+* Unusual Web Config File Access
+* Web Shell Detection: Script Process Child of Common Web Processes
+* dMSA Account Creation by an Unusual User
+
+### 'types.SimpleNamespace' object has no attribute 'type' (134)
+
+134 rules:
+
+* AWS RDS Snapshot Export
+* Attempt to Disable IPTables or Firewall
+* Auditd Login Attempt at Forbidden Time
+* Auditd Login from Forbidden Location
+* Auditd Max Failed Login Attempts
+* Auditd Max Login Sessions
+* Base64 Encoding/Decoding Activity
+* DNS Activity to the Internet
+* Deprecated - AWS EC2 Snapshot Activity
+* Deprecated - AWS EC2 VM Export Failure
+* Deprecated - AWS ElastiCache Security Group Created
+* Deprecated - AWS ElastiCache Security Group Modified or Deleted
+* Deprecated - AWS RDS Cluster Creation
+* Deprecated - AWS RDS Instance Creation
+* Deprecated - AWS RDS Instance/Cluster Stoppage
+* Deprecated - AWS RDS Security Group Creation
+* Deprecated - AWS RDS Security Group Deletion
+* Deprecated - AWS Redshift Cluster Creation
+* Deprecated - AWS Root Login Without MFA
+* Deprecated - Adobe Hijack Persistence
+* Deprecated - Agent Spoofing - Mismatched Agent ID
+* Deprecated - Azure Entra Sign-in Brute Force Microsoft 365 Accounts by Repeat Source
+* Deprecated - Azure Virtual Network Device Modified or Deleted
+* Deprecated - CAP_SYS_ADMIN Assigned to Binary
+* Deprecated - Creation of Kernel Module
+* Deprecated - EggShell Backdoor Execution
+* Deprecated - Encoded Executable Stored in the Registry
+* Deprecated - Execution of File Written or Modified by PDF Reader
+* Deprecated - LaunchDaemon Creation or Modification and Immediate Loading
+* Deprecated - Linux Restricted Shell Breakout via Linux Binary(s)
+* Deprecated - M365 Security Compliance Email Reported by User as Malware or Phish
+* Deprecated - Modification of Standard Authentication Module or Configuration
+* Deprecated - Network Connection via Sudo Binary
+* Deprecated - Potential DNS Tunneling via Iodine
+* Deprecated - Potential Execution via SSH Backdoor
+* Deprecated - Potential Non-Standard Port HTTP/HTTPS connection
+* Deprecated - Potential Non-Standard Port SSH connection
+* Deprecated - Potential Password Spraying of Microsoft 365 User Accounts
+* Deprecated - Potential PowerShell Obfuscated Script
+* Deprecated - Potential Privilege Escalation via UID INT_MAX Bug Detected
+* Deprecated - Potential Process Injection via LD_PRELOAD Environment Variable
+* Deprecated - Potential Protocol Tunneling via Chisel Server
+* Deprecated - Potential Pspy Process Monitoring Detected
+* Deprecated - Potential Reverse Shell via Suspicious Parent Process
+* Deprecated - Potential Successful Linux FTP Brute Force Attack Detected
+* Deprecated - Potential Successful Linux RDP Brute Force Attack Detected
+* Deprecated - Potential curl CVE-2023-38545 Exploitation
+* Deprecated - Process Termination followed by Deletion
+* Deprecated - Remote File Creation on a Sensitive Directory
+* Deprecated - SSH Connection Established Inside A Running Container
+* Deprecated - SSH Process Launched From Inside A Container
+* Deprecated - SSH Process Launched From Inside A Container via Elastic Defend
+* Deprecated - SUNBURST Command and Control Activity
+* Deprecated - Sudo Heap-Based Buffer Overflow Attempt
+* Deprecated - Suspicious File Creation in /etc for Persistence
+* Deprecated - Suspicious JAVA Child Process
+* Deprecated - Suspicious PrintSpooler Service Executable File Creation
+* Deprecated - Suspicious Renaming of ESXI index.html File
+* Deprecated - Threat Intel Filebeat Module (v8.x) Indicator Match
+* Deprecated - Threat Intel Indicator Match
+* Deprecated - Uncommon Destination Port Connection by Web Server
+* Deprecated - Unusual Command Execution from Web Server Parent
+* Deprecated - Unusual File Creation by Web Server
+* Deprecated - Unusual Process Spawned from Web Server Parent
+* Execution via Regsvcs/Regasm
+* FTP (File Transfer Protocol) Activity to the Internet
+* File and Directory Discovery
+* GCP Kubernetes Rolebindings Created or Patched
+* GKE Service Account Token Created via TokenRequest API
+* GKE Unusual Service Account Secret Access via New User Agent
+* Google Workspace User Group Access Modified to Allow External Access
+* Hex Encoding/Decoding Activity
+* IRC (Internet Relay Chat) Protocol Activity to the Internet
+* Kubernetes Denied Service Account Request via Unusual User Agent
+* Kubernetes Unusual Decision by User Agent
+* Linux Restricted Shell Breakout via  apt/apt-get Changelog Escape
+* Linux Restricted Shell Breakout via awk Commands
+* Linux Restricted Shell Breakout via busybox Shell Evasion
+* Linux Restricted Shell Breakout via c89/c99 Shell evasion
+* Linux Restricted Shell Breakout via cpulimit Shell Evasion
+* Linux Restricted Shell Breakout via crash Shell evasion
+* Linux Restricted Shell Breakout via env Shell Evasion
+* Linux Restricted Shell Breakout via flock Shell evasion
+* Linux Restricted Shell Breakout via the SSH command
+* Linux Restricted Shell Breakout via the expect command
+* Linux Restricted Shell Breakout via the find command
+* Linux Restricted Shell Breakout via the gcc command
+* Linux Restricted Shell Breakout via the mysql command
+* Linux Restricted Shell Breakout via the vi command
+* MFA Disabled for Google Workspace Organization
+* Machine Learning Detected a Suspicious Windows Event with a Low Malicious Probability Score
+* Malicious Remote File Creation
+* Mknod Process Activity
+* Multiple Alerts in Different ATT&CK Tactics on a Single Host
+* Network Connection via Mshta
+* Network Sniffing via Tcpdump
+* Nmap Process Activity
+* PPTP (Point to Point Tunneling Protocol) Activity
+* Persistence via Kernel Module Modification
+* Potential CVE-2025-41244 vmtoolsd LPE Exploitation Attempt
+* Potential Cross Site Scripting (XSS)
+* Potential Linux Reverse Connection through Port Knocking
+* Potential Persistence via Cron Job
+* Potential PrintNightmare Exploit Registry Modification
+* Potential PrintNightmare File Modification
+* Potential Privilege Escalation via Local Kerberos Relay over LDAP
+* Potential Process Herpaderping Attempt
+* Potential SSH Brute Force Detected on Privileged Account
+* Potential Shell via Web Server
+* PowerShell spawning Cmd
+* Process Discovery via Tasklist
+* Proxy Port Activity to the Internet
+* Query Registry via reg.exe
+* RDP (Remote Desktop Protocol) to the Internet
+* Reverse Shell Created via Named Pipe
+* SMTP to the Internet
+* SQL Traffic to the Internet
+* SSH (Secure Shell) from the Internet
+* SSH (Secure Shell) to the Internet
+* Setgid Bit Set via chmod
+* Socat Process Activity
+* Strace Process Activity
+* Suspicious File Changes Activity Detected
+* Suspicious Network Connection Attempt by Root
+* Suspicious Process from Conhost
+* TCP Port 8000 Activity to the Internet
+* Threat Intel Filebeat Module (v7.x) Indicator Match
+* Tor Activity to the Internet
+* Trusted Developer Application Usage
+* Unusual Discovery Signal Alert with Unusual Process Command Line
+* Unusual Process Execution - Temp
+* User Discovery via Whoami
+* Web Application Suspicious Activity: No User Agent
+* Whitespace Padding in Process Command Line
+
+### Unsupported rule type: machine_learning (109)
+
+109 rules:
+
+* AWS Bedrock High Tool-Request Call Volume
+* AWS Bedrock Unusual Tool Selection
+* AWS Bedrock Unusually Large Tool-Request Batch
+* Anomalous Linux Compiler Activity
+* Anomalous Process For a Linux Population
+* Anomalous Process For a Windows Population
+* Anomalous Windows Process Creation
+* DNS Tunneling
+* Decline in host-based traffic
+* High Command Line Entropy Detected for Privileged Commands
+* High Mean of Process Arguments in an RDP Session
+* High Mean of RDP Session Duration
+* High Variance in RDP Session Duration
+* Host Detected with Suspicious Windows Process(es)
+* Network Traffic to Rare Destination Country
+* Parent Process Detected with Suspicious Windows Process(es)
+* Potential DGA Activity
+* Potential Data Exfiltration Activity to an Unusual Destination Port
+* Potential Data Exfiltration Activity to an Unusual IP Address
+* Potential Data Exfiltration Activity to an Unusual ISO Code
+* Potential Data Exfiltration Activity to an Unusual Region
+* Rare AWS Error Code
+* Rare Azure Activity Logs Event Failures
+* Rare GCP Audit Failure Event Code
+* Rare Powershell Script
+* Rare User Logon
+* Spike in AWS Error Messages
+* Spike in Azure Activity Logs Failed Messages
+* Spike in Bytes Sent to an External Device
+* Spike in Bytes Sent to an External Device via Airdrop
+* Spike in Failed Logon Events
+* Spike in Firewall Denies
+* Spike in GCP Audit Failed Messages
+* Spike in Group Application Assignment Change Events
+* Spike in Group Lifecycle Change Events
+* Spike in Group Management Events
+* Spike in Group Membership Events
+* Spike in Group Privilege Change Events
+* Spike in Logon Events
+* Spike in Network Traffic
+* Spike in Network Traffic To a Country
+* Spike in Number of Connections Made from a Source IP
+* Spike in Number of Connections Made to a Destination IP
+* Spike in Number of Processes in an RDP Session
+* Spike in Privileged Command Execution by a User
+* Spike in Remote File Transfers
+* Spike in Special Logon Events
+* Spike in Special Privilege Use Events
+* Spike in Successful Logon Events from a Source IP
+* Spike in User Account Management Events
+* Spike in User Lifecycle Management Change Events
+* Spike in host-based traffic
+* Suspicious Powershell Script
+* Unusual AWS Command for a User
+* Unusual Azure Activity Logs Event for a User
+* Unusual City For a GCP Event
+* Unusual City For an AWS Command
+* Unusual City for an Azure Activity Logs Event
+* Unusual Country For a GCP Event
+* Unusual Country For an AWS Command
+* Unusual Country for an Azure Activity Logs Event
+* Unusual DNS Activity
+* Unusual GCP Event for a User
+* Unusual Group Name Accessed by a User
+* Unusual Host Name for Okta Privileged Operations Detected
+* Unusual Host Name for Windows Privileged Operations Detected
+* Unusual Hour for a User to Logon
+* Unusual Linux Network Activity
+* Unusual Linux Network Configuration Discovery
+* Unusual Linux Network Connection Discovery
+* Unusual Linux Network Port Activity
+* Unusual Linux Process Calling the Metadata Service
+* Unusual Linux Process Discovery Activity
+* Unusual Linux System Information Discovery Activity
+* Unusual Linux User Calling the Metadata Service
+* Unusual Linux User Discovery Activity
+* Unusual Linux Username
+* Unusual Login Activity
+* Unusual Network Destination Domain Name
+* Unusual Privilege Type assigned to a User
+* Unusual Process Detected for Privileged Commands by a User
+* Unusual Process For a Linux Host
+* Unusual Process For a Windows Host
+* Unusual Process Spawned by a Host
+* Unusual Process Spawned by a Parent Process
+* Unusual Process Spawned by a User
+* Unusual Process Writing Data to an External Device
+* Unusual Region Name for Okta Privileged Operations Detected
+* Unusual Region Name for Windows Privileged Operations Detected
+* Unusual Remote File Directory
+* Unusual Remote File Extension
+* Unusual Remote File Size
+* Unusual Source IP for Okta Privileged Operations Detected
+* Unusual Source IP for Windows Privileged Operations Detected
+* Unusual Source IP for a User to Logon from
+* Unusual Spike in Concurrent Active Sessions by a User
+* Unusual Sudo Activity
+* Unusual Time or Day for an RDP Session
+* Unusual Web Request
+* Unusual Web User Agent
+* Unusual Windows Network Activity
+* Unusual Windows Path Activity
+* Unusual Windows Process Calling the Metadata Service
+* Unusual Windows Remote User
+* Unusual Windows Service
+* Unusual Windows User Calling the Metadata Service
+* Unusual Windows User Privilege Elevation Activity
+* Unusual Windows Username
+* User Detected with Suspicious Windows Process(es)
+
+### Unsupported rule type: threshold (30)
+
+30 rules:
+
+* AWS Bedrock AgentCore Gateway Tool Invocation Failure Burst
+* AWS IAM Principal Enumeration via UpdateAssumeRolePolicy
+* AWS Management Console Brute Force of Root User Identity
+* AWS Root Console Login Password Spraying
+* AWS S3 Bucket Enumeration or Brute Force
+* AWS Secrets Manager Rapid Secrets Retrieval
+* Attempts to Brute Force an Okta User Account
+* Azure AKS Potential API Enumeration by User
+* Azure Compute Restore Point Collections Deleted
+* Azure Compute Snapshot Deletions by User
+* Azure Storage Account Deletions by User
+* Entra ID Excessive Account Lockouts Detected
+* Excessive AWS S3 Object Encryption with SSE-C
+* GitHub UEBA - Multiple Alerts from a GitHub Account
+* High Number of Cloned GitHub Repos From PAT
+* High Number of Okta User Password Reset or Unlock Attempts
+* High Number of Process Terminations
+* High Number of Process and/or Service Terminations
+* M365 Identity Login from Impossible Travel Location
+* Multiple Okta Sessions Detected for a Single User
+* Multiple Okta User Auth Events with Same Device Token Hash Behind a Proxy
+* My First Rule
+* Okta Multiple OS Names Detected for a Single DT Hash
+* Potential Buffer Overflow Attack Detected
+* Potential LSASS Memory Dump via PssCaptureSnapShot
+* Potential Low-Packet Port Scan Detected
+* Potential Network Scan Executed From Host
+* Potential Network Sweep Detected
+* Potential macOS SSH Brute Force Detected
+* Suspicious Proc Pseudo File System Enumeration
+
+### Unsupported rule type: threat_match (6)
+
+6 rules:
+
+* Rapid7 Threat Command CVEs Correlation
+* Threat Intel Email Indicator Match
+* Threat Intel Hash Indicator Match
+* Threat Intel IP Address Indicator Match
+* Threat Intel URL Indicator Match
+* Threat Intel Windows Registry Indicator Match
+
+### 'KvTree' object has no attribute 'line' (1)
+
+1 rules:
+
+* GCP Vertex AI Role Granted to Principal
+
+### Error at line:14,column:51
+Invalid syntax
+    */.local/bin/q or */usr/local/bin/q or
+    *\\Users\\*\\AppData\\Local\\Programs\\Amazon Q\\q.exe or
+                                                  ^ (1)
+
+1 rules:
+
+* Potential Destructive AWS CLI Command Executed by GenAI Agent
+
+### Error at line:18,column:11
+Invalid syntax
+      *cloudfox* or *enumerate_iam* or *enumerate-iam* or *weirdAAL* or *aws_consoler* or
+      *-m pacu* or *pacu.py* or *aws_escalate* or *scoutsuite* or *pmapper* or
+          ^ (1)
+
+1 rules:
+
+* Cloud Offensive Framework Execution
+
+### Error at line:37,column:3
+Invalid syntax
+  *confluence/conf/server.xml
+  */.config/gcloud/application_default_credentials.json or
+  ^ (1)
+
+1 rules:
+
+* Kubernetes and Cloud Credential Path Access via Process Arguments
+
+### Error at line:5,column:19
+Invalid syntax
+  process.command_line : (
+  *accessanalyzer delete-analyzer* or
+                  ^ (1)
+
+1 rules:
+
+* AWS Audit or Security Service Tampering via CLI
+
+### Error at line:7,column:19
+Invalid syntax
+  process.name:(curl or wget) or
+  process.args:(* curl* or */bin/curl* or *wget*)
+                  ^ (1)
+
+1 rules:
+
+* Curl or Wget Execution from Container Context
+
+## Generation errors
+
+### Unsupported function: match (46)
+
+46 rules:
+* Alternate Data Stream Creation/Execution at Volume Root Directory
+* Command Obfuscation via Unicode Modifier Letters
+* Creation of Hidden Files and Directories via CommandLine
+* DNS Query with Padded Encoded Label
+* Entra ID Sign-in BloodHound Suite User-Agent Detected
+* Executable File Creation with Multiple Extensions
+* File Deletion via Shred
+* File Downloaded by Curl/Wget and Piped to Interpreter
+* GenAI Process Connection to Suspicious Top Level Domain
+* Local Account Creation via Dscl
+* Masquerading Space After Filename
+* NetScaler Superuser Binding Followed by Authentication Control Removal
+* Network Activity to a Suspicious Top Level Domain
+* Potential AWS S3 Bucket Ransomware Note Uploaded
+* Potential Command Shell via NetCat
+* Potential Credential Access via Windows Utilities
+* Potential Data Exfiltration Through Curl
+* Potential Data Exfiltration Through Wget
+* Potential Exploitation of an Unquoted Service Path Vulnerability
+* Potential Fileless Execution via O_TMPFILE
+* Potential Linux Tunneling and/or Port Forwarding
+* Potential Linux Tunneling and/or Port Forwarding via Command Line
+* Potential NetScaler Log Poisoning Command Injection Attempt
+* Potential SSH Reverse Port Forwarding
+* Potential Tunneling via AWS IoT Secure Tunneling Localproxy
+* Potential Windows Error Manager Masquerading
+* Process Created with a Duplicated Token
+* Process Started from Process ID (PID) File
+* React2Shell (CVE-2025-55182) Exploitation Attempt
+* Remote File Download via PowerShell
+* Renamed Utility Executed with Short Program Name
+* SSH Reverse or Dynamic Tunnel on macOS
+* SUID/SGID Bit Set
+* Simple HTTP Web Server Connection
+* Simple HTTP Web Server Creation
+* Suspicious Child Process of Homebrew's Bundled Ruby Interpreter
+* Suspicious Curl from macOS Application
+* Suspicious Execution via Microsoft Office Add-Ins
+* Suspicious Linux Process Connection to AWS IoT Core MQTT
+* Suspicious Service was Installed in the System
+* System Time Modification via Command Line
+* Tunneling and/or Port Forwarding Detected via Defend for Containers
+* Unusual Child Processes of RunDLL32
+* Unusual Network Connection via RunDLL32
+* Unusual Process Execution Path - Alternate Data Stream
+* Web Server Exploitation Detected via Defend for Containers
+
+### Root with too many branches (limit: 10000) (31)
+
+31 rules:
+* Connection to Common Large Language Model Endpoints
+* Connection to Commonly Abused Web Services
+* Decoded Payload Piped to Interpreter Detected via Defend for Containers
+* Execution from Unusual Directory - Command Line
+* Execution of a Downloaded Windows Script
+* Execution via GitHub Actions Runner
+* External IP Lookup from Non-Browser Process
+* File with Suspicious Double Extension Created by Web Server
+* GenAI or MCP Server Child Process Execution
+* Ingress Tool Transfer Followed by Execution and Deletion Detected via Defend for Containers
+* Kubelet Pod Discovery Detected via Defend for Containers
+* Potential Copy Fail (CVE-2026-31431) Exploitation via AF_ALG Socket
+* Potential DNS Tunneling via NsLookup
+* Potential Evasion via Windows Filtering Platform
+* Potential External Linux SSH Brute Force Detected
+* Potential Internal Linux SSH Brute Force Detected
+* Potential Linux Ransomware Note Creation Detected
+* Potential Masquerading as System32 DLL
+* Potential Masquerading as System32 Executable
+* Potential Polyglot Bypass File Created by Web Server
+* Potential Ransomware Note File Dropped via SMB
+* Potential Reverse Shell via Suspicious Binary
+* Potential Reverse Shell via Suspicious Child Process
+* Potential Successful SSH Brute Force Attack
+* Potential Successful SSH Brute Force Attack via macOS Security Events
+* Suspicious Child Execution via Web Server
+* Suspicious Command Execution via Web Server
+* Suspicious File Renamed via SMB
+* Suspicious React Server Child Process
+* Suspicious SUID Binary Execution
+* Unusual User Privilege Enumeration via id
+
+### Unsupported function: stringContains (25)
+
+25 rules:
+* AWS EC2 EBS Snapshot Access Removed
+* AWS EC2 EBS Snapshot Shared or Made Public
+* AWS EC2 Instance Console Login via Assumed Role
+* AWS EC2 Instance Interaction with IAM Service
+* AWS IAM AdministratorAccess Policy Attached to Group
+* AWS IAM AdministratorAccess Policy Attached to Role
+* AWS IAM AdministratorAccess Policy Attached to User
+* AWS IAM CompromisedKeyQuarantine Policy Attached to User
+* AWS IAM Login Profile Added for Root
+* AWS IAM Roles Anywhere Trust Anchor Created with External CA
+* AWS Lambda Function Policy Updated to Allow Cross-Account Invocation
+* AWS Lambda Function Policy Updated to Allow Public Invocation
+* AWS Lambda Function URL Created with Public Access
+* AWS RDS DB Instance Made Public
+* AWS RDS DB Instance or Cluster Deletion Protection Disabled
+* AWS RDS DB Instance or Cluster Password Modified
+* AWS RDS DB Snapshot Shared with Another Account
+* AWS RDS Snapshot Deleted
+* AWS S3 Bucket Expiration Lifecycle Configuration Added
+* AWS S3 Bucket Policy Added to Allow Public Access
+* AWS S3 Bucket Policy Added to Share with External Account
+* AWS S3 Bucket Replicated to Another Account
+* AWS S3 Bucket Server Access Logging Disabled
+* AWS S3 Object Versioning Suspended
+* AWS Suspicious User Agent Fingerprint
+
+### Root without branches (11)
+
+11 rules:
+* Initramfs Extraction via CPIO
+* Interactive Shell Spawn Detected via Defend for Containers
+* Interactive Terminal Spawned via Perl
+* Kubectl Configuration Discovery
+* Kubectl Secrets Enumeration Across All Namespaces
+* Linux User or Group Deletion
+* Linux init (PID 1) Secret Dump via GDB
+* Passwordless Sudo Probing
+* Potential Docker Escape via Nsenter
+* Potential Linux Backdoor User Account Creation
+* Suspicious Data Encryption via OpenSSL Utility
+
+### Unsupported LHS type: <class 'eql.ast.FunctionCall'> (11)
+
+11 rules:
+* AdminSDHolder SDProp Exclusion Added
+* Image File Execution Options Injection
+* Ingress Transfer via Windows BITS
+* Memory Dump File with Unusual Extension
+* NullSessionPipe Registry Modification
+* Persistence via Hidden Run Key Detected
+* Potential Hex Payload Execution via Command-Line
+* Suspicious Access to LDAP Attributes
+* Suspicious Execution via MSIEXEC
+* Suspicious Process Access via Direct System Call
+* Uncommon Registry Persistence Change
+
+### Unsupported argument type(s): <class 'eql.ast.Field'> (9)
+
+9 rules:
+* External User Added to Google Workspace Group
+* Image Loaded with Invalid Signature
+* Interactive Logon by an Unusual Process
+* M365 Exchange Inbox Forwarding Rule Created
+* Payload Downloaded by Interpreter and Piped to Interpreter
+* Potential Privilege Escalation via SUID/SGID
+* Unusual Network Activity from a Windows System Binary
+* Unusual Parent-Child Relationship
+* Windows Service Installed via an Unusual Client
+
+### Unsupported function: startsWith (4)
+
+4 rules:
+* AWS EKS Sensitive RBAC Change Followed by Workload Modification
+* AWS IAM Virtual MFA Device Registration Attempt with Session Token
+* Persistent Scripts in the Startup Directory
+* Potential ADIDNS Poisoning via Wildcard Record Creation
+
+### <class 'eql.ast.Sample'> (3)
+
+3 rules:
+* Network Connection from Binary with RWX Memory Region
+* Potential Meterpreter Reverse Shell
+* Potential Reverse Shell via UDP
+
+### Unsupported &keyword 'process.Ext.relative_file_creation_time' constraint: <= (3)
+
+3 rules:
+* Java Dropped and Executed With DNS Lookup
+* Suspicious Execution from VS Code Extension
+* Suspicious Inter-Process Communication via Outlook
+
+### Unsupported argument type(s): <class 'eql.ast.FunctionCall'> (3)
+
+3 rules:
+* Potential Kerberos Relay Attack against a Computer Account
+* Potential NTLM Relay Attack against a Computer Account
+* Remote Computer Account DnsHostName Update
+
+### Unsupported argument type: <class 'eql.ast.FunctionCall'> (3)
+
+3 rules:
+* Active Directory Forced Authentication from Linux Host - SMB Named Pipes
+* Unsigned DLL Loaded by a Trusted Process
+* Unsigned DLL Side-Loading from a Suspicious Folder
+
+### Unsupported function: endswith (3)
+
+3 rules:
+* Potential Computer Account NTLM Relay Activity
+* Potential Machine Account Relay Attack via SMB
+* Unusual Execution via Microsoft Common Console File
+
+### Unsupported &keyword 'file.Ext.entropy' constraint: >= (2)
+
+2 rules:
+* File with High Entropy Created by Web Server
+* Suspicious HTML File Creation
+
+### Unsupported &keyword 'file.Ext.windows.zone_identifier' constraint: > (2)
+
+2 rules:
+* Downloaded Shortcut Files
+* File with Suspicious Extension Downloaded
+
+### Unsupported &keyword 'process.parent.Ext.real.pid' constraint: > (2)
+
+2 rules:
+* Parent Process PID Spoofing
+* Privileges Elevation via Parent Process PID Spoofing
+
+### Unsupported is_negated: {'is_negated': True} (2)
+
+2 rules:
+* Elastic Defend Alert Followed by Telemetry Loss
+* MFA Deactivation with no Re-Activation for Okta User Account
+
+### 'NoneType' object is not subscriptable (1)
+
+1 rules:
+* GenAI Process Performing Encoding/Chunking Prior to Network Activity
+
+### <class 'eql.ast.SubqueryBy'> (1)
+
+1 rules:
+* Potential Okta MFA Bombing via Push Notifications
+
+### Field type solver: flattened (1)
+
+1 rules:
+* Entra ID ADRS Token Request by Microsoft Authentication Broker
+
+### Unsolvable constraints: aws.eks.audit.requestObject.spec.containers.image (cannot be null) (1)
+
+1 rules:
+* AWS EKS Container Created with Excessive Linux Capabilities
+
+### Unsolvable constraints: file.extension (cannot be non-null) (1)
+
+1 rules:
+* Pluggable Authentication Module or Configuration Creation
+
+### Unsolvable constraints: fortinet.firewall.cfgattr (not in Strings({'*srcaddr[all]*'}): ('*dstaddr[all]*')) (1)
+
+1 rules:
+* FortiGate Overly Permissive Firewall Policy Created
+
+### Unsolvable constraints: http.request.body.content (not in Strings({'*Content-Disposition: form-data*'}): ('*filename=*')) (1)
+
+1 rules:
+* Initial Access via File Upload Followed by GET Request
+
+### Unsolvable constraints: kubernetes.audit.requestObject.spec.containers.image (cannot be null) (1)
+
+1 rules:
+* Kubernetes Container Created with Excessive Linux Capabilities
+
+### Unsolvable constraints: message (not in Strings({'/vmfs/volumes'}): ('/tmp/')) (1)
+
+1 rules:
+* ESXi Payload Executed Against Datastore
+
+### Unsolvable constraints: message (not in Strings({'/vmfs/volumes'}): ('find')) (1)
+
+1 rules:
+* ESXi Virtual Disk Files Enumerated
+
+### Unsolvable constraints: message (not in Strings({'PHP Fatal error'}): ('Allowed memory size')) (1)
+
+1 rules:
+* Potential PHP2Shell Exploitation Attempt
+
+### Unsolvable constraints: message (not in Strings({'SSH session was opened for'}): ('vpxuser')) (1)
+
+1 rules:
+* ESXi SSH Session from vpxuser
+
+### Unsolvable constraints: message (not in Strings({'auditrecords'}): ('--enabled false')) (1)
+
+1 rules:
+* ESXi Audit Records Disabled
+
+### Unsolvable constraints: message (not in Strings({'esxcli'}): ('vm process list')) (1)
+
+1 rules:
+* ESXi Virtual Machine Process List
+
+### Unsolvable constraints: message (not in Strings({'execInstalledOnly'}): ('-i 0')) (1)
+
+1 rules:
+* ESXi ExecInstalledOnly Protection Disabled
+
+### Unsolvable constraints: message (not in Strings({'rm'}): ('*.log')) (1)
+
+1 rules:
+* ESXi Host Logs Deleted with rm
+
+### Unsolvable constraints: message (not in Strings({'segfault'}): ('agetty')) (1)
+
+1 rules:
+* Segfault from Sensitive Process Detected
+
+### Unsolvable constraints: message (not in Strings({'syslog config set'}): ('--reset loghost')) (1)
+
+1 rules:
+* ESXi Syslog Remote Host Reset
+
+### Unsolvable constraints: message (not in Strings({'system permission set'}): ('--role Admin')) (1)
+
+1 rules:
+* ESXi Account Granted Admin Role
+
+### Unsolvable constraints: message (not in Strings({'vib install'}): ('--force')) (1)
+
+1 rules:
+* ESXi Attempt to Force Install a VMware VIB Package
+
+### Unsolvable constraints: network_traffic.cassandra.request.query (not in Strings({'*create*function*'}): ('*language*javascript*')) (1)
+
+1 rules:
+* Cassandra JavaScript UDF Creation
+
+### Unsolvable constraints: network_traffic.http.request.original (not in Strings({'MSOTlPn_Uri'}): ('DisplayMode')) (1)
+
+1 rules:
+* Potential Toolshell Initial Exploit (CVE-2025-53770 & CVE-2025-53771)
+
+### Unsolvable constraints: network_traffic.redis.query (not in Strings({'*CONFIG SET dir*'}): ('*/.ssh*')) (1)
+
+1 rules:
+* Potential Redis CONFIG SET SSH Authorized Key Injection
+
+### Unsolvable constraints: network_traffic.redis.query (not in Strings({'*CONFIG SET dir*'}): ('*/etc/cron*')) (1)
+
+1 rules:
+* Potential Redis CONFIG SET Cron Directory Persistence (RedisRaider)
+
+### Unsolvable constraints: network_traffic.redis.query (not in Strings({'*EVAL*'}): ('*string.rep*')) (1)
+
+1 rules:
+* Potential Redis Lua Use-After-Free RCE Attempt (CVE-2025-49844 / RediShell)
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Clear-Host'}): ('Cloudflare ID:')) (1)
+
+1 rules:
+* Potential TerminalFix Cloudflare Lure in PowerShell
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'CopyFromScreen'}): ('System.Drawing.Bitmap')) (1)
+
+1 rules:
+* PowerShell Suspicious Script with Screenshot Capabilities
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Cryptography.AESManaged'}): ('CipherMode')) (1)
+
+1 rules:
+* PowerShell Script with Encryption/Decryption Capabilities
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Invoke-WmiMethod'}): ('ComputerName')) (1)
+
+1 rules:
+* Deprecated - PowerShell Script with Remote Execution Capabilities via WinRM
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'LsaCallAuthenticationPackage'}): ('KerbRetrieveEncodedTicketMessage')) (1)
+
+1 rules:
+* PowerShell Kerberos Ticket Dump
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Microsoft.Office.Interop.Outlook'}): ('MAPI')) (1)
+
+1 rules:
+* PowerShell Mailbox Collection Script
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'NdrClientCall'}): ('GetProcAddress')) (1)
+
+1 rules:
+* Potential AMSI Bypass via RPC Runtime Hooking
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'New-MailboxExportRequest'}): ('-FilePath')) (1)
+
+1 rules:
+* Exchange Mailbox Export via PowerShell
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'Set-MpPreference'}): ('DisableArchiveScanning')) (1)
+
+1 rules:
+* PowerShell Script with Windows Defender Tampering Capabilities
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'VirtualAlloc'}): ('WriteProcessMemory')) (1)
+
+1 rules:
+* Potential Process Injection via PowerShell
+
+### Unsolvable constraints: powershell.file.script_block_text (not in Strings({'[System.Reflection.Assembly]::Load'}): ('FromBase64String')) (1)
+
+1 rules:
+* Suspicious .NET Reflection via PowerShell
+
+### Unsolvable constraints: process.command_line (not in Strings({'*\\*\*$*'}): ('* copy*')) (1)
+
+1 rules:
+* Remote File Copy to a Hidden Share
+
+### Unsolvable constraints: process.command_line (not in Strings({'*com.apple.Safari*'}): ('*IncludeDevelopMenu*')) (1)
+
+1 rules:
+* Modification of Safari Settings via Defaults Command
+
+### Unsolvable constraints: process.command_line (not in Strings({'*csrutil*status*'}): ('*enabled*')) (1)
+
+1 rules:
+* Suspicious SIP Check by macOS Application
+
+### Unsolvable constraints: process.command_line (not in Strings({'*drive.google.com*'}): ('*export=download*')) (1)
+
+1 rules:
+* Suspicious File Downloaded from Google Drive
+
+### Unsolvable constraints: process.command_line (not in Strings({'*id_dsa*'}): ('*/home/*')) (1)
+
+1 rules:
+* Private Key Searching Activity
+
+### Unsolvable constraints: process.command_line (not in Strings({'*snmptrap*'}): ('*zmservicename*')) (1)
+
+1 rules:
+* Zimbra Swatchdog SNMP Command Injection Execution
+
+### Unsolvable constraints: process.parent.executable (cannot be null) (1)
+
+1 rules:
+* Proxy Execution via Console Window Host
+
+### Unsolvable constraints: process.pid (out of boundary, 1 <= 0 <= 4294967295) (1)
+
+1 rules:
+* Service Creation via Local Kerberos Authentication
+
+### Unsolvable constraints: winlog.event_data.AttributeValue (not in Strings({'*1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;S-1-5-21-*'}): ('*1131f6aa-9c07-11d1-f79f-00c04fc2dcd2;;S-1-5-21-*')) (1)
+
+1 rules:
+* Potential Active Directory Replication Account Backdoor
+
+### Unsolvable constraints: winlog.event_data.AttributeValue (not in Strings({'*827D319E-6EAC-11D2-A4EA-00C04F79F83A*'}): ('*803E14A0-B4FB-11D0-A0D0-00A0C90F574B*')) (1)
+
+1 rules:
+* Group Policy Abuse for Privilege Addition
+
+### Unsolvable constraints: winlog.event_data.param1 (not in Strings({'*FullControl*'}): ('*setsharingmode*')) (1)
+
+1 rules:
+* Quick Assist Full Control Sharing Mode Enabled
+
+### Unsupported &keyword 'dll.Ext.relative_file_creation_time' constraint: < (1)
+
+1 rules:
+* Potential Windows Session Hijacking via CcmExec
+
+### Unsupported &keyword 'dll.Ext.relative_file_creation_time' constraint: <= (1)
+
+1 rules:
+* Unsigned DLL Loaded by Svchost
+
+### Unsupported &keyword 'kibana.alert.risk_score' constraint: > (1)
+
+1 rules:
+* FortiGate SSL VPN Login Followed by SIEM Alert by User
+
+### Unsupported &keyword 'ml_is_dga.malicious_probability' constraint: > (1)
+
+1 rules:
+* Machine Learning Detected a DNS Request With a High DGA Probability Score
+
+### Unsupported &keyword 'o365.audit.OperationCount' constraint: >= (1)
+
+1 rules:
+* M365 Exchange Mailbox Items Accessed Excessively
+
+### Unsupported &keyword 'powershell.file.script_block_entropy_bits' constraint: >= (1)
+
+1 rules:
+* PowerShell Suspicious Payload Encoded and Compressed
+
+### Unsupported &keyword 'powershell.file.script_block_length' constraint: > (1)
+
+1 rules:
+* Potential PowerShell Obfuscated Script via High Entropy
+
+### Unsupported &keyword 'problemchild.prediction_probability' constraint: > (1)
+
+1 rules:
+* Machine Learning Detected a Suspicious Windows Event with a High Malicious Probability Score
+
+### sequence item 0: expected str instance, int found (1)
+
+1 rules:
+* ESXi File Made Executable with chmod
