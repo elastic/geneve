@@ -49,7 +49,7 @@ services:
       - ELASTIC_USERNAME=elastic
       - ELASTIC_PASSWORD=changeme
       - bootstrap.memory_lock=true
-      - "ES_JAVA_OPTS=-Xms3g -Xmx3g"
+      - "ES_JAVA_OPTS=-Xms3g -Xmx3g -XX:ParallelGCThreads=2 -XX:ConcGCThreads=1"
     ulimits:
       memlock:
         soft: -1
@@ -85,7 +85,7 @@ services:
       - ELASTIC_USERNAME=elastic
       - ELASTIC_PASSWORD=changeme
       - bootstrap.memory_lock=true
-      - "ES_JAVA_OPTS=-Xms3g -Xmx3g"
+      - "ES_JAVA_OPTS=-Xms3g -Xmx3g -XX:ParallelGCThreads=2 -XX:ConcGCThreads=1"
     ulimits:
       memlock:
         soft: -1
