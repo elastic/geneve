@@ -1,5 +1,5 @@
 agents:
-  image: "docker.elastic.co/appex-qa/qaf:latest@sha256:f19af4a2ea2e132e182783ce9e78f630ee9f13906cab6a372ba9842063a1c30a"
+  image: "docker.elastic.co/appex-qa/qaf:latest@sha256:b40fee97893ae3ab15a1798e05b84ce1d2be9c5bed0b81ba32655c2453cbe378"
   memory: "3G"
 
 env:
