@@ -50,6 +50,8 @@ emitter_rules:
     "9.5": "9.5.12"
     # renovate: datasource=epr package=security_detection_engine-9.6
     "9.6": "9.6.3"
+    # renovate: datasource=epr package=security_detection_engine-9.7
+    "9.7": "9.6.3"
     # renovate: datasource=epr package=security_detection_engine
     "serverless": "9.6.3"
 
@@ -163,6 +165,11 @@ emitter_rules:
       ack_no_signals: 14
       ack_too_few_signals: 46
     "9.6":
+      ack_failed: 41
+      ack_unsuccessful_with_signals: 41
+      ack_no_signals: 16
+      ack_too_few_signals: 47
+    "9.7":
       ack_failed: 41
       ack_unsuccessful_with_signals: 41
       ack_no_signals: 16
