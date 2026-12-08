@@ -5,12 +5,12 @@ can learn what rules are still problematic and for which no documents can be gen
 
 Curious about the inner workings? Read [here](signals_generation.md).
 
-Rules version: 9.5.12
+Rules version: 9.5.13
 
 ## Table of contents
    1. [Skipped rules](#skipped-rules)
-      1. [Unsupported rule type: esql (383)](#unsupported-rule-type-esql-383)
-      1. [Unsupported rule type: new_terms (274)](#unsupported-rule-type-new_terms-274)
+      1. [Unsupported rule type: esql (392)](#unsupported-rule-type-esql-392)
+      1. [Unsupported rule type: new_terms (276)](#unsupported-rule-type-new_terms-276)
       1. ['types.SimpleNamespace' object has no attribute 'type' (134)](#typessimplenamespace-object-has-no-attribute-type-134)
       1. [Unsupported rule type: machine_learning (106)](#unsupported-rule-type-machine_learning-106)
       1. [Unsupported rule type: threshold (30)](#unsupported-rule-type-threshold-30)
@@ -62,7 +62,7 @@ invalid-syntax
 --processargs-curl-or-bincurl-or-wget
 -------------------1)
    1. [Generation errors](#generation-errors)
-      1. [Unsupported function: match (46)](#unsupported-function-match-46)
+      1. [Unsupported function: match (47)](#unsupported-function-match-47)
       1. [Root with too many branches (limit: 10000) (31)](#root-with-too-many-branches-limit-10000-31)
       1. [Unsupported function: stringContains (25)](#unsupported-function-stringcontains-25)
       1. [Root without branches (11)](#root-without-branches-11)
@@ -136,9 +136,9 @@ invalid-syntax
 
 ## Skipped rules
 
-### Unsupported rule type: esql (383)
+### Unsupported rule type: esql (392)
 
-383 rules:
+392 rules:
 
 * AWS Access Token Used from Multiple Addresses
 * AWS Bedrock API Key Used for Destructive or Anti-Recovery Action
@@ -431,6 +431,15 @@ invalid-syntax
 * OpenAI ChatGPT Enterprise Workspace Feature Toggled
 * OpenAI ChatGPT Enterprise Workspace Log File Deleted
 * OpenAI ChatGPT Enterprise Workspace Log Files Accessed
+* OpenShell HTTP Request Authority Mismatch
+* OpenShell High-Risk Security Finding
+* OpenShell Sandbox Connection to Cloud Instance Metadata Service
+* OpenShell Sandbox Connection to Private Network Address
+* OpenShell Sandbox Denied Connection Burst
+* OpenShell Sandbox Egress to IP Literal or Non-Web Port
+* OpenShell Sandbox Mutating HTTP Request Denied by L7 Policy
+* OpenShell Sandbox Security Control Configuration Degraded
+* OpenShell Sandbox Supervisor Unexpected Failure
 * Persistence via a Hidden Plist Filename via macOS Security Events
 * Possible FIN7 DGA Command and Control Behavior
 * Potential AWS Bedrock AgentCore Execution Role Credential Replay
@@ -524,9 +533,9 @@ invalid-syntax
 * Web Server Potential Spike in Error Response Codes
 * Web Server Suspicious User Agent Requests
 
-### Unsupported rule type: new_terms (274)
+### Unsupported rule type: new_terms (276)
 
-274 rules:
+276 rules:
 
 * AWS API Activity from Uncommon S3 Client by Rare User
 * AWS Account Discovery By Rare User
@@ -733,6 +742,8 @@ invalid-syntax
 * OpenAI ChatGPT Enterprise Unusual Codex MCP Tool Call
 * OpenAI ChatGPT Enterprise Unusual Codex Plugin Installed
 * OpenAI ChatGPT Enterprise Unusual MCP App Activity
+* OpenShell Sandbox Allowed Egress by Unusual Binary
+* OpenShell Sandbox Policy-Denied Egress by Unusual Process
 * Potential Credential Access via DCSync
 * Potential Fileless Execution via Unusual memfd Create Call
 * Potential HTTP Downgrade Attack
@@ -770,7 +781,7 @@ invalid-syntax
 * Suspicious UID Change to Root via Python
 * Svchost spawning Cmd
 * System Binary Symlink to Suspicious Location
-* System Network Connections Discovery
+* System Network Connections and Shares Discovery
 * System Owner/User Discovery Linux
 * Systemd Service Started by Unusual Parent Process
 * Thrift RPC Method from an External Client
@@ -1157,9 +1168,9 @@ Invalid syntax
 
 ## Generation errors
 
-### Unsupported function: match (46)
+### Unsupported function: match (47)
 
-46 rules:
+47 rules:
 * Alternate Data Stream Creation/Execution at Volume Root Directory
 * Command Obfuscation via Unicode Modifier Letters
 * Creation of Hidden Files and Directories via CommandLine
@@ -1169,7 +1180,8 @@ Invalid syntax
 * File Deletion via Shred
 * File Downloaded by Curl/Wget and Piped to Interpreter
 * GenAI Process Connection to Suspicious Top Level Domain
-* Local Account Creation via Dscl
+* Local Account Creation via Command Line
+* Local Account Manipulation via Command Line
 * Masquerading Space After Filename
 * NetScaler Superuser Binding Followed by Authentication Control Removal
 * Network Activity to a Suspicious Top Level Domain
@@ -1398,7 +1410,7 @@ Invalid syntax
 ### Unsolvable constraints: file.extension (cannot be non-null) (1)
 
 1 rules:
-* Pluggable Authentication Module or Configuration Creation
+* Pluggable Authentication Module or Configuration Modification
 
 ### Unsolvable constraints: fortinet.firewall.cfgattr (not in Strings({'*srcaddr[all]*'}): ('*dstaddr[all]*')) (1)
 

@@ -5,11 +5,11 @@ can learn what rules are still problematic and for which no documents can be gen
 
 Curious about the inner workings? Read [here](signals_generation.md).
 
-Rules version: 8.19.39
+Rules version: 8.19.40
 
 ## Table of contents
    1. [Skipped rules](#skipped-rules)
-      1. [Unsupported rule type: esql (312)](#unsupported-rule-type-esql-312)
+      1. [Unsupported rule type: esql (308)](#unsupported-rule-type-esql-308)
       1. [Unsupported rule type: new_terms (270)](#unsupported-rule-type-new_terms-270)
       1. [Unsupported rule type: machine_learning (95)](#unsupported-rule-type-machine_learning-95)
       1. [Unsupported rule type: threshold (29)](#unsupported-rule-type-threshold-29)
@@ -61,7 +61,7 @@ invalid-syntax
 --processargs-curl-or-bincurl-or-wget
 -------------------1)
    1. [Generation errors](#generation-errors)
-      1. [Unsupported function: match (41)](#unsupported-function-match-41)
+      1. [Unsupported function: match (42)](#unsupported-function-match-42)
       1. [Root with too many branches (limit: 10000) (26)](#root-with-too-many-branches-limit-10000-26)
       1. [Unsupported function: stringContains (25)](#unsupported-function-stringcontains-25)
       1. [Unsupported LHS type: <class 'eql.ast.FunctionCall'> (11)](#unsupported-lhs-type-class-eqlastfunctioncall-11)
@@ -136,9 +136,9 @@ invalid-syntax
 
 ## Skipped rules
 
-### Unsupported rule type: esql (312)
+### Unsupported rule type: esql (308)
 
-312 rules:
+308 rules:
 
 * AWS Access Token Used from Multiple Addresses
 * AWS Bedrock API Key Used for Destructive or Anti-Recovery Action
@@ -296,10 +296,6 @@ invalid-syntax
 * High Number of Protected Branch Force Pushes by User
 * Kubernetes Creation or Modification of Sensitive Role
 * Kubernetes Multi-Resource Discovery
-* Kubernetes Pod Exec Cloud Instance Metadata Access
-* Kubernetes Pod Exec Potential Reverse Shell
-* Kubernetes Pod Exec Sensitive File or Credential Path Access
-* Kubernetes Pod Exec with Curl or Wget to HTTPS
 * Kubernetes Potential Endpoint Permission Enumeration Attempt Detected
 * Kubernetes Potential Endpoint Permission Enumeration Attempt by Anonymous User Detected
 * Kubernetes RBAC Wildcard Elevation on Existing Role
@@ -696,7 +692,7 @@ invalid-syntax
 * Suspicious UID Change to Root via Python
 * Svchost spawning Cmd
 * System Binary Symlink to Suspicious Location
-* System Network Connections Discovery
+* System Network Connections and Shares Discovery
 * System Owner/User Discovery Linux
 * Systemd Service Started by Unusual Parent Process
 * Thrift RPC Method from an External Client
@@ -931,9 +927,9 @@ Invalid syntax
 
 ## Generation errors
 
-### Unsupported function: match (41)
+### Unsupported function: match (42)
 
-41 rules:
+42 rules:
 * Alternate Data Stream Creation/Execution at Volume Root Directory
 * Command Obfuscation via Unicode Modifier Letters
 * Creation of Hidden Files and Directories via CommandLine
@@ -942,7 +938,8 @@ Invalid syntax
 * File Deletion via Shred
 * File Downloaded by Curl/Wget and Piped to Interpreter
 * GenAI Process Connection to Suspicious Top Level Domain
-* Local Account Creation via Dscl
+* Local Account Creation via Command Line
+* Local Account Manipulation via Command Line
 * Masquerading Space After Filename
 * NetScaler Superuser Binding Followed by Authentication Control Removal
 * Network Activity to a Suspicious Top Level Domain
@@ -1154,7 +1151,7 @@ Invalid syntax
 ### Unsolvable constraints: file.extension (cannot be non-null) (1)
 
 1 rules:
-* Pluggable Authentication Module or Configuration Creation
+* Pluggable Authentication Module or Configuration Modification
 
 ### Unsolvable constraints: fortinet.firewall.cfgattr (not in Strings({'*srcaddr[all]*'}): ('*dstaddr[all]*')) (1)
 

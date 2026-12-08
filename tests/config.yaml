@@ -35,7 +35,7 @@ emitter_rules:
     # renovate: datasource=epr package=security_detection_engine-8.18
     "8.18": "8.18.15"
     # renovate: datasource=epr package=security_detection_engine-8.19
-    "8.19": "8.19.39"
+    "8.19": "8.19.40"
     # renovate: datasource=epr package=security_detection_engine-9.0
     "9.0": "9.0.19"
     # renovate: datasource=epr package=security_detection_engine-9.1
@@ -45,15 +45,15 @@ emitter_rules:
     # renovate: datasource=epr package=security_detection_engine-9.3
     "9.3": "9.3.24"
     # renovate: datasource=epr package=security_detection_engine-9.4
-    "9.4": "9.4.19"
+    "9.4": "9.4.20"
     # renovate: datasource=epr package=security_detection_engine-9.5
-    "9.5": "9.5.12"
+    "9.5": "9.5.13"
     # renovate: datasource=epr package=security_detection_engine-9.6
-    "9.6": "9.6.3"
+    "9.6": "9.6.4"
     # renovate: datasource=epr package=security_detection_engine-9.7
-    "9.7": "9.6.3"
+    "9.7": "9.6.4"
     # renovate: datasource=epr package=security_detection_engine
-    "serverless": "9.6.3"
+    "serverless": "9.6.4"
 
   stack_signals:
     "8.2":
@@ -130,10 +130,10 @@ emitter_rules:
       ack_no_signals: 7
       ack_too_few_signals: 20
     "8.19":
-      ack_failed: 32
-      ack_unsuccessful_with_signals: 32
+      ack_failed: 33
+      ack_unsuccessful_with_signals: 33
       ack_no_signals: 10
-      ack_too_few_signals: 37
+      ack_too_few_signals: 38
     "9.0":
       ack_failed: 23
       ack_unsuccessful_with_signals: 22
@@ -155,27 +155,27 @@ emitter_rules:
       ack_no_signals: 13
       ack_too_few_signals: 46
     "9.4":
-      ack_failed: 41
-      ack_unsuccessful_with_signals: 41
+      ack_failed: 42
+      ack_unsuccessful_with_signals: 42
       ack_no_signals: 14
-      ack_too_few_signals: 46
+      ack_too_few_signals: 47
     "9.5":
-      ack_failed: 41
-      ack_unsuccessful_with_signals: 41
+      ack_failed: 42
+      ack_unsuccessful_with_signals: 42
       ack_no_signals: 14
-      ack_too_few_signals: 46
+      ack_too_few_signals: 47
     "9.6":
-      ack_failed: 41
-      ack_unsuccessful_with_signals: 41
+      ack_failed: 43
+      ack_unsuccessful_with_signals: 43
       ack_no_signals: 16
-      ack_too_few_signals: 47
+      ack_too_few_signals: 48
     "9.7":
-      ack_failed: 41
-      ack_unsuccessful_with_signals: 41
+      ack_failed: 42
+      ack_unsuccessful_with_signals: 42
       ack_no_signals: 16
-      ack_too_few_signals: 47
+      ack_too_few_signals: 48
     "serverless":
-      ack_failed: 41
-      ack_unsuccessful_with_signals: 41
+      ack_failed: 42
+      ack_unsuccessful_with_signals: 42
       ack_no_signals: 16
-      ack_too_few_signals: 47
+      ack_too_few_signals: 48
