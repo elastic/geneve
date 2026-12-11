@@ -1,5 +1,5 @@
 agents:
-  image: "docker.elastic.co/appex-qa/qaf:latest@sha256:b40fee97893ae3ab15a1798e05b84ce1d2be9c5bed0b81ba32655c2453cbe378"
+  image: "docker.elastic.co/appex-qa/qaf:latest@sha256:79cbaf46d59ee8bcf8cece8c7421581c46836227b3a0bcecfb1221aaf903c5b3"
 
 env:
   EC_REGISTER_BACKEND: "appex-qa-team-cluster"
