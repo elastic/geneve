@@ -5,11 +5,11 @@ can learn what rules are still problematic and for which no documents can be gen
 
 Curious about the inner workings? Read [here](signals_generation.md).
 
-Rules version: 9.4.20
+Rules version: 9.4.21
 
 ## Table of contents
    1. [Skipped rules](#skipped-rules)
-      1. [Unsupported rule type: esql (371)](#unsupported-rule-type-esql-371)
+      1. [Unsupported rule type: esql (373)](#unsupported-rule-type-esql-373)
       1. [Unsupported rule type: new_terms (278)](#unsupported-rule-type-new_terms-278)
       1. ['types.SimpleNamespace' object has no attribute 'type' (134)](#typessimplenamespace-object-has-no-attribute-type-134)
       1. [Unsupported rule type: machine_learning (106)](#unsupported-rule-type-machine_learning-106)
@@ -136,9 +136,9 @@ invalid-syntax
 
 ## Skipped rules
 
-### Unsupported rule type: esql (371)
+### Unsupported rule type: esql (373)
 
-371 rules:
+373 rules:
 
 * AWS Access Token Used from Multiple Addresses
 * AWS Bedrock API Key Used for Destructive or Anti-Recovery Action
@@ -443,11 +443,13 @@ invalid-syntax
 * Potential Entra ID PRT Extraction via BrowserCore
 * Potential Evasion via Boot Time Removal Tool
 * Potential FileFix Command via Windows Explorer Address Bar
+* Potential IIS HTTP.sys Memory Disclosure via iis2bleed
 * Potential Linux Local Account Brute Force Detected
 * Potential Malicious PowerShell Based on Alert Correlation
 * Potential Malware-Driven SSH Brute Force Attempt
 * Potential Masquerading as Svchost
 * Potential NFS Destructive Operation Burst
+* Potential NemesIIS ASP.NET Remote Code Execution Attempt (CVE-2026-142748)
 * Potential Network Scan Detected
 * Potential Okta Brute Force (Device Token Rotation)
 * Potential Okta Brute Force (Multi-Source)
