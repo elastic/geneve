@@ -591,19 +591,37 @@ class SignalsTestCase:
                     break
         return pending
 
-    def wait_for_rules(self, pending, max_rules, timeout=300, sleep=5, margin=60):
+    def wait_for_rules(self, pending, max_rules, timeout=300, idle_timeout=180, max_wait=1800, sleep=5, margin=60):
+        """Wait for the pending rules' first execution result.
+
+        A rule only leaves `pending` once `check_rules` records a success or
+        failure for it. On a backlogged Task Manager (more scheduled work than
+        the cluster's configured capacity can sustain) rules may simply queue
+        for a long time before their first execution even starts, which is not
+        the same as them being stuck or broken. As long as rules keep leaving
+        `pending`, the wait keeps sliding forward by `idle_timeout`; it only
+        gives up once a full `idle_timeout` passes without any further rule
+        completing, bounded overall by `max_wait` as a safety net against a
+        truly stuck cluster.
+        """
         deadline = time.time() + timeout
+        idle_deadline = time.time() + idle_timeout
+        hard_deadline = time.time() + max_wait
+        pending_count = len(pending)
         successful = {}
         failed = {}
         timed_out = set()
         if verbose:
             sys.stderr.write("\n  Waiting for rules execution: ")
             sys.stderr.flush()
-        while time.time() < deadline:
+        while time.time() < hard_deadline and (time.time() < deadline or time.time() < idle_deadline):
             if verbose:
                 sys.stderr.write(f"{len(pending)} ")
                 sys.stderr.flush()
             deadline = max(deadline, self.check_rules(pending, successful, failed, max_rules, timed_out, margin))
+            if len(pending) != pending_count:
+                pending_count = len(pending)
+                idle_deadline = time.time() + idle_timeout
             if pending:
                 time.sleep(sleep)
             else:
