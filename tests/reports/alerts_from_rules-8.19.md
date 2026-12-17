@@ -5,16 +5,16 @@ learn what rules are supported and what not and why.
 
 Curious about the inner workings? Read [here](signals_generation.md).
 
-Rules version: 8.19.40
+Rules version: 8.19.41
 
 ## Table of contents
-   1. [Failed rules (33)](#failed-rules-33)
-   1. [Unsuccessful rules with signals (33)](#unsuccessful-rules-with-signals-33)
+   1. [Failed rules (35)](#failed-rules-35)
+   1. [Unsuccessful rules with signals (35)](#unsuccessful-rules-with-signals-35)
    1. [Rules with no signals (10)](#rules-with-no-signals-10)
-   1. [Rules with too few signals (38)](#rules-with-too-few-signals-38)
-   1. [Rules with the correct signals (1249)](#rules-with-the-correct-signals-1249)
+   1. [Rules with too few signals (40)](#rules-with-too-few-signals-40)
+   1. [Rules with the correct signals (1247)](#rules-with-the-correct-signals-1247)
 
-## Failed rules (33)
+## Failed rules (35)
 
 ### Base64 Decoded Payload Piped to Interpreter
 
@@ -1057,7 +1057,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1794  
 Document count: 1794  
-Index: geneve-ut-1526  
+Index: geneve-ut-1527  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1120,7 +1120,7 @@ registry where host.os.type == "windows" and event.type == "change" and process.
 
 Branch count: 4704  
 Document count: 4704  
-Index: geneve-ut-1538  
+Index: geneve-ut-1539  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1180,11 +1180,57 @@ process.parent.command_line : (
 
 
 
+### Potential Reverse Shell
+
+Branch count: 2200  
+Document count: 4400  
+Index: geneve-ut-1557  
+Failure message(s):  
+  SDE says:
+> This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
+
+```python
+sequence by host.id with maxspan=15s
+  [network where event.type == "start" and host.os.type == "linux" and
+     event.action in ("connection_attempted", "connection_accepted") and
+     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "socat") and destination.ip != null and
+     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")] by process.entity_id
+  [process where event.type == "start" and host.os.type == "linux" and event.action in ("exec", "fork") and
+     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and (
+       (process.args : ("-i", "-il", "-li", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
+   )] by process.parent.entity_id
+```
+
+
+
+### Potential Reverse Shell via Child
+
+Branch count: 1100  
+Document count: 2200  
+Index: geneve-ut-1560  
+Failure message(s):  
+  SDE says:
+> This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
+
+```python
+sequence by host.id, process.entity_id with maxspan=15s
+  [network where event.type == "start" and host.os.type == "linux" and
+     event.action in ("connection_attempted", "connection_accepted") and
+     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "socat") and destination.ip != null and
+     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")]
+  [process where event.type == "start" and host.os.type == "linux" and event.action == "exec" and
+     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and (
+       (process.args : ("-i", "-il", "-li", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
+   )]
+```
+
+
+
 ### Security File Access via Common Utilities
 
 Branch count: 1440  
 Document count: 1440  
-Index: geneve-ut-1757  
+Index: geneve-ut-1758  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1234,7 +1280,7 @@ process.args like (
 
 Branch count: 1368  
 Document count: 2736  
-Index: geneve-ut-1844  
+Index: geneve-ut-1845  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1280,9 +1326,9 @@ sequence by host.id with maxspan=5s
 
 ### Suspicious Command Execution via Busybox Proxy
 
-Branch count: 5280  
-Document count: 5280  
-Index: geneve-ut-1862  
+Branch count: 8340  
+Document count: 8340  
+Index: geneve-ut-1863  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1290,11 +1336,18 @@ Failure message(s):
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "start") and
 process.name == "busybox" and (
-  process.args in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish") and
+  (
+    process.args in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and
+    process.command_line like (
+      "*;nc *", "*|nc *", "* nc *", "*/nc *", "*netcat*", "*ncat *", "*ssl_client *", "*openssl*", "*telnet*", "*exec*",
+      "*import*pty*spawn*", "*import*subprocess*call*", "*socket*", "*system*", "*io.popen*", "*os.execute*", "*fsockopen*",
+      "*/inet/tcp/*", "*/dev/tcp/*", "*/dev/udp/*", "*nohup*", "*setsid*", "*/dev/shm/*", "*ld-linux*.so*", "*/tmp/*",
+      "*/var/tmp/*", "*rm*-rf*"
+    )
+  ) or
   process.command_line like (
-    "*nc *", "*netcat*", "*openssl*", "*telnet*", "*exec*", "*import*pty*spawn*", "*import*subprocess*call*", "*socket*",
-    "*system*", "*io.popen*", "*os.execute*", "*fsockopen*", "*/inet/tcp/*", "*/dev/tcp/*", "*/dev/udp/*", "*nohup*",
-    "*setsid*", "*/dev/shm/*", "*ld-linux*.so*", "*/tmp/*", "*/var/tmp/*", "*rm*-rf*"
+    "busybox nc *", "*/busybox nc *", "busybox netcat *", "*/busybox netcat *", "busybox ncat *",
+    "*/busybox ncat *", "busybox ssl_client *", "*/busybox ssl_client *"
   )
 ) and (
   process.parent.executable like (
@@ -1317,7 +1370,7 @@ process.name == "busybox" and (
 
 Branch count: 6144  
 Document count: 6144  
-Index: geneve-ut-1883  
+Index: geneve-ut-1884  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1380,7 +1433,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4032  
 Document count: 8064  
-Index: geneve-ut-1888  
+Index: geneve-ut-1889  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1408,7 +1461,7 @@ sequence by process.entity_id with maxspan=30s
 
 Branch count: 8820  
 Document count: 8820  
-Index: geneve-ut-1897  
+Index: geneve-ut-1898  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1446,7 +1499,7 @@ not (
 
 Branch count: 2280  
 Document count: 2280  
-Index: geneve-ut-1902  
+Index: geneve-ut-1903  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1476,7 +1529,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1680  
 Document count: 1680  
-Index: geneve-ut-1904  
+Index: geneve-ut-1905  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1520,7 +1573,7 @@ not (
 
 Branch count: 1759  
 Document count: 1759  
-Index: geneve-ut-1909  
+Index: geneve-ut-1910  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1555,7 +1608,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 3776  
 Document count: 3776  
-Index: geneve-ut-1972  
+Index: geneve-ut-1973  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1646,7 +1699,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2442  
 Document count: 2442  
-Index: geneve-ut-1992  
+Index: geneve-ut-1993  
 Failure message(s):  
   SDE says:
 > This rule reached the maximum alert limit for the rule execution. Some alerts were not created.  
@@ -1719,7 +1772,7 @@ not (
 
 
 
-## Unsuccessful rules with signals (33)
+## Unsuccessful rules with signals (35)
 
 ### Base64 Decoded Payload Piped to Interpreter
 
@@ -2702,7 +2755,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1794  
 Document count: 1794  
-Index: geneve-ut-1526
+Index: geneve-ut-1527
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and process.executable != null and
@@ -2762,7 +2815,7 @@ registry where host.os.type == "windows" and event.type == "change" and process.
 
 Branch count: 4704  
 Document count: 4704  
-Index: geneve-ut-1538
+Index: geneve-ut-1539
 
 ```python
 process where event.type == "start" and event.action in ("exec", "start") and
@@ -2819,11 +2872,51 @@ process.parent.command_line : (
 
 
 
+### Potential Reverse Shell
+
+Branch count: 2200  
+Document count: 4400  
+Index: geneve-ut-1557
+
+```python
+sequence by host.id with maxspan=15s
+  [network where event.type == "start" and host.os.type == "linux" and
+     event.action in ("connection_attempted", "connection_accepted") and
+     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "socat") and destination.ip != null and
+     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")] by process.entity_id
+  [process where event.type == "start" and host.os.type == "linux" and event.action in ("exec", "fork") and
+     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and (
+       (process.args : ("-i", "-il", "-li", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
+   )] by process.parent.entity_id
+```
+
+
+
+### Potential Reverse Shell via Child
+
+Branch count: 1100  
+Document count: 2200  
+Index: geneve-ut-1560
+
+```python
+sequence by host.id, process.entity_id with maxspan=15s
+  [network where event.type == "start" and host.os.type == "linux" and
+     event.action in ("connection_attempted", "connection_accepted") and
+     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "socat") and destination.ip != null and
+     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")]
+  [process where event.type == "start" and host.os.type == "linux" and event.action == "exec" and
+     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and (
+       (process.args : ("-i", "-il", "-li", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
+   )]
+```
+
+
+
 ### Security File Access via Common Utilities
 
 Branch count: 1440  
 Document count: 1440  
-Index: geneve-ut-1757
+Index: geneve-ut-1758
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -2870,7 +2963,7 @@ process.args like (
 
 Branch count: 1368  
 Document count: 2736  
-Index: geneve-ut-1844
+Index: geneve-ut-1845
 
 ```python
 sequence by host.id with maxspan=5s
@@ -2913,18 +3006,25 @@ sequence by host.id with maxspan=5s
 
 ### Suspicious Command Execution via Busybox Proxy
 
-Branch count: 5280  
-Document count: 5280  
-Index: geneve-ut-1862
+Branch count: 8340  
+Document count: 8340  
+Index: geneve-ut-1863
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "start") and
 process.name == "busybox" and (
-  process.args in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish") and
+  (
+    process.args in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and
+    process.command_line like (
+      "*;nc *", "*|nc *", "* nc *", "*/nc *", "*netcat*", "*ncat *", "*ssl_client *", "*openssl*", "*telnet*", "*exec*",
+      "*import*pty*spawn*", "*import*subprocess*call*", "*socket*", "*system*", "*io.popen*", "*os.execute*", "*fsockopen*",
+      "*/inet/tcp/*", "*/dev/tcp/*", "*/dev/udp/*", "*nohup*", "*setsid*", "*/dev/shm/*", "*ld-linux*.so*", "*/tmp/*",
+      "*/var/tmp/*", "*rm*-rf*"
+    )
+  ) or
   process.command_line like (
-    "*nc *", "*netcat*", "*openssl*", "*telnet*", "*exec*", "*import*pty*spawn*", "*import*subprocess*call*", "*socket*",
-    "*system*", "*io.popen*", "*os.execute*", "*fsockopen*", "*/inet/tcp/*", "*/dev/tcp/*", "*/dev/udp/*", "*nohup*",
-    "*setsid*", "*/dev/shm/*", "*ld-linux*.so*", "*/tmp/*", "*/var/tmp/*", "*rm*-rf*"
+    "busybox nc *", "*/busybox nc *", "busybox netcat *", "*/busybox netcat *", "busybox ncat *",
+    "*/busybox ncat *", "busybox ssl_client *", "*/busybox ssl_client *"
   )
 ) and (
   process.parent.executable like (
@@ -2947,7 +3047,7 @@ process.name == "busybox" and (
 
 Branch count: 6144  
 Document count: 6144  
-Index: geneve-ut-1883
+Index: geneve-ut-1884
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -3007,7 +3107,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4032  
 Document count: 8064  
-Index: geneve-ut-1888
+Index: geneve-ut-1889
 
 ```python
 sequence by process.entity_id with maxspan=30s
@@ -3032,7 +3132,7 @@ sequence by process.entity_id with maxspan=30s
 
 Branch count: 8820  
 Document count: 8820  
-Index: geneve-ut-1897
+Index: geneve-ut-1898
 
 ```python
 process where host.os.type in ("linux", "macos", "windows") and event.type == "start" and
@@ -3067,7 +3167,7 @@ not (
 
 Branch count: 2280  
 Document count: 2280  
-Index: geneve-ut-1902
+Index: geneve-ut-1903
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -3094,7 +3194,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1680  
 Document count: 1680  
-Index: geneve-ut-1904
+Index: geneve-ut-1905
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "ProcessRollup2") and
@@ -3135,7 +3235,7 @@ not (
 
 Branch count: 1759  
 Document count: 1759  
-Index: geneve-ut-1909
+Index: geneve-ut-1910
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -3167,7 +3267,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 3776  
 Document count: 3776  
-Index: geneve-ut-1972
+Index: geneve-ut-1973
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -3255,7 +3355,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2442  
 Document count: 2442  
-Index: geneve-ut-1992
+Index: geneve-ut-1993
 
 ```python
 network where host.os.type == "windows" and dns.question.name != null and process.name != null and
@@ -3493,7 +3593,7 @@ and user.name != null
 
 Branch count: 4  
 Document count: 8  
-Index: geneve-ut-1476
+Index: geneve-ut-1477
 
 ```python
 sequence by user.name, source.port, source.ip with maxspan=15s 
@@ -3511,7 +3611,7 @@ sequence by user.name, source.port, source.ip with maxspan=15s
 
 Branch count: 64  
 Document count: 64  
-Index: geneve-ut-1822
+Index: geneve-ut-1823
 
 ```python
 http.request.method:POST and
@@ -3554,7 +3654,7 @@ url.path:("*splunkd/__raw/v1/postgres/recovery/*" or "/v1/postgres/recovery/*") 
 
 
 
-## Rules with too few signals (38)
+## Rules with too few signals (40)
 
 ### Base64 Decoded Payload Piped to Interpreter
 
@@ -4673,7 +4773,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 6  
 Document count: 12  
-Index: geneve-ut-1518  
+Index: geneve-ut-1519  
 Failure message(s):  
   got 5 signals, expected 6  
 
@@ -4690,7 +4790,7 @@ sequence by host.id, process.parent.entity_id with maxspan=5s
 
 Branch count: 1794  
 Document count: 1794  
-Index: geneve-ut-1526  
+Index: geneve-ut-1527  
 Failure message(s):  
   got 1000 signals, expected 1794  
 
@@ -4752,7 +4852,7 @@ registry where host.os.type == "windows" and event.type == "change" and process.
 
 Branch count: 4704  
 Document count: 4704  
-Index: geneve-ut-1538  
+Index: geneve-ut-1539  
 Failure message(s):  
   got 1000 signals, expected 4704  
 
@@ -4811,11 +4911,55 @@ process.parent.command_line : (
 
 
 
+### Potential Reverse Shell
+
+Branch count: 2200  
+Document count: 4400  
+Index: geneve-ut-1557  
+Failure message(s):  
+  got 1000 signals, expected 2200  
+
+```python
+sequence by host.id with maxspan=15s
+  [network where event.type == "start" and host.os.type == "linux" and
+     event.action in ("connection_attempted", "connection_accepted") and
+     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "socat") and destination.ip != null and
+     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")] by process.entity_id
+  [process where event.type == "start" and host.os.type == "linux" and event.action in ("exec", "fork") and
+     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and (
+       (process.args : ("-i", "-il", "-li", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
+   )] by process.parent.entity_id
+```
+
+
+
+### Potential Reverse Shell via Child
+
+Branch count: 1100  
+Document count: 2200  
+Index: geneve-ut-1560  
+Failure message(s):  
+  got 1000 signals, expected 1100  
+
+```python
+sequence by host.id, process.entity_id with maxspan=15s
+  [network where event.type == "start" and host.os.type == "linux" and
+     event.action in ("connection_attempted", "connection_accepted") and
+     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "socat") and destination.ip != null and
+     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")]
+  [process where event.type == "start" and host.os.type == "linux" and event.action == "exec" and
+     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and (
+       (process.args : ("-i", "-il", "-li", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
+   )]
+```
+
+
+
 ### Privilege Escalation via CAP_CHOWN/CAP_FOWNER Capabilities
 
 Branch count: 32  
 Document count: 64  
-Index: geneve-ut-1638  
+Index: geneve-ut-1639  
 Failure message(s):  
   got 24 signals, expected 32  
 
@@ -4840,7 +4984,7 @@ sequence by host.id, process.pid with maxspan=1s
 
 Branch count: 1440  
 Document count: 1440  
-Index: geneve-ut-1757  
+Index: geneve-ut-1758  
 Failure message(s):  
   got 1000 signals, expected 1440  
 
@@ -4889,7 +5033,7 @@ process.args like (
 
 Branch count: 1368  
 Document count: 2736  
-Index: geneve-ut-1844  
+Index: geneve-ut-1845  
 Failure message(s):  
   got 1000 signals, expected 1368  
 
@@ -4934,20 +5078,27 @@ sequence by host.id with maxspan=5s
 
 ### Suspicious Command Execution via Busybox Proxy
 
-Branch count: 5280  
-Document count: 5280  
-Index: geneve-ut-1862  
+Branch count: 8340  
+Document count: 8340  
+Index: geneve-ut-1863  
 Failure message(s):  
-  got 1000 signals, expected 5280  
+  got 1000 signals, expected 8340  
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "start") and
 process.name == "busybox" and (
-  process.args in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish") and
+  (
+    process.args in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash") and
+    process.command_line like (
+      "*;nc *", "*|nc *", "* nc *", "*/nc *", "*netcat*", "*ncat *", "*ssl_client *", "*openssl*", "*telnet*", "*exec*",
+      "*import*pty*spawn*", "*import*subprocess*call*", "*socket*", "*system*", "*io.popen*", "*os.execute*", "*fsockopen*",
+      "*/inet/tcp/*", "*/dev/tcp/*", "*/dev/udp/*", "*nohup*", "*setsid*", "*/dev/shm/*", "*ld-linux*.so*", "*/tmp/*",
+      "*/var/tmp/*", "*rm*-rf*"
+    )
+  ) or
   process.command_line like (
-    "*nc *", "*netcat*", "*openssl*", "*telnet*", "*exec*", "*import*pty*spawn*", "*import*subprocess*call*", "*socket*",
-    "*system*", "*io.popen*", "*os.execute*", "*fsockopen*", "*/inet/tcp/*", "*/dev/tcp/*", "*/dev/udp/*", "*nohup*",
-    "*setsid*", "*/dev/shm/*", "*ld-linux*.so*", "*/tmp/*", "*/var/tmp/*", "*rm*-rf*"
+    "busybox nc *", "*/busybox nc *", "busybox netcat *", "*/busybox netcat *", "busybox ncat *",
+    "*/busybox ncat *", "busybox ssl_client *", "*/busybox ssl_client *"
   )
 ) and (
   process.parent.executable like (
@@ -4970,7 +5121,7 @@ process.name == "busybox" and (
 
 Branch count: 6144  
 Document count: 6144  
-Index: geneve-ut-1883  
+Index: geneve-ut-1884  
 Failure message(s):  
   got 1000 signals, expected 6144  
 
@@ -5032,7 +5183,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4032  
 Document count: 8064  
-Index: geneve-ut-1888  
+Index: geneve-ut-1889  
 Failure message(s):  
   got 1000 signals, expected 4032  
 
@@ -5059,7 +5210,7 @@ sequence by process.entity_id with maxspan=30s
 
 Branch count: 8820  
 Document count: 8820  
-Index: geneve-ut-1897  
+Index: geneve-ut-1898  
 Failure message(s):  
   got 1000 signals, expected 8820  
 
@@ -5096,7 +5247,7 @@ not (
 
 Branch count: 2280  
 Document count: 2280  
-Index: geneve-ut-1902  
+Index: geneve-ut-1903  
 Failure message(s):  
   got 1000 signals, expected 2280  
 
@@ -5125,7 +5276,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1680  
 Document count: 1680  
-Index: geneve-ut-1904  
+Index: geneve-ut-1905  
 Failure message(s):  
   got 1000 signals, expected 1680  
 
@@ -5168,7 +5319,7 @@ not (
 
 Branch count: 1759  
 Document count: 1759  
-Index: geneve-ut-1909  
+Index: geneve-ut-1910  
 Failure message(s):  
   got 1000 signals, expected 1759  
 
@@ -5202,7 +5353,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 3776  
 Document count: 3776  
-Index: geneve-ut-1972  
+Index: geneve-ut-1973  
 Failure message(s):  
   got 1000 signals, expected 3776  
 
@@ -5292,7 +5443,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2442  
 Document count: 2442  
-Index: geneve-ut-1992  
+Index: geneve-ut-1993  
 Failure message(s):  
   got 1000 signals, expected 2442  
 
@@ -5364,7 +5515,7 @@ not (
 
 
 
-## Rules with the correct signals (1249)
+## Rules with the correct signals (1247)
 
 ### A scheduled task was created
 
@@ -21437,7 +21588,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1472
+Index: geneve-ut-1473
 
 ```python
 registry where host.os.type == "windows" and event.action != "deletion" and
@@ -21450,7 +21601,7 @@ registry where host.os.type == "windows" and event.action != "deletion" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1478
+Index: geneve-ut-1479
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -21464,7 +21615,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 70  
 Document count: 70  
-Index: geneve-ut-1485
+Index: geneve-ut-1486
 
 ```python
 file where host.os.type == "linux" and event.type == "creation" and process.name in ("ssh", "sshd") and
@@ -21502,7 +21653,7 @@ file where host.os.type == "linux" and event.type == "creation" and process.name
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1486
+Index: geneve-ut-1487
 
 ```python
 network where host.os.type == "windows" and
@@ -21528,7 +21679,7 @@ network where host.os.type == "windows" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1490
+Index: geneve-ut-1491
 
 ```python
 file where host.os.type == "macos" and event.action == "modification" and
@@ -21543,7 +21694,7 @@ file where host.os.type == "macos" and event.action == "modification" and
 
 Branch count: 138  
 Document count: 138  
-Index: geneve-ut-1491
+Index: geneve-ut-1492
 
 ```python
 file where host.os.type == "linux" and data_stream.dataset == "fim.event" and event.action == "updated" and
@@ -21661,7 +21812,7 @@ file.path : (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1492
+Index: geneve-ut-1493
 
 ```python
 event.category:file and host.os.type:macos and not event.type:"deletion" and
@@ -21675,7 +21826,7 @@ event.category:file and host.os.type:macos and not event.type:"deletion" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1493
+Index: geneve-ut-1494
 
 ```python
 file where host.os.type == "windows" and
@@ -21689,7 +21840,7 @@ file where host.os.type == "windows" and
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1494
+Index: geneve-ut-1495
 
 ```python
 file where host.os.type == "macos" and event.action == "modification" and
@@ -21702,7 +21853,7 @@ file where host.os.type == "macos" and event.action == "modification" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1495
+Index: geneve-ut-1496
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -21722,7 +21873,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1496
+Index: geneve-ut-1497
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -21742,7 +21893,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 48  
 Document count: 48  
-Index: geneve-ut-1498
+Index: geneve-ut-1499
 
 ```python
 host.os.type:windows and event.category:process and
@@ -21781,7 +21932,7 @@ host.os.type:windows and event.category:process and
 
 Branch count: 702  
 Document count: 702  
-Index: geneve-ut-1499
+Index: geneve-ut-1500
 
 ```python
 event.category:process and host.os.type:windows and
@@ -21976,7 +22127,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-1511
+Index: geneve-ut-1512
 
 ```python
 event.category:process and host.os.type:windows and
@@ -21997,7 +22148,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1512
+Index: geneve-ut-1513
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -22013,7 +22164,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 16  
 Document count: 16  
-Index: geneve-ut-1513
+Index: geneve-ut-1514
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and process.name like~ "sqlite*" and
@@ -22027,7 +22178,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1514
+Index: geneve-ut-1515
 
 ```python
 host.os.type:linux and event.category:process and 
@@ -22041,7 +22192,7 @@ process.title:"runc init" and user.effective.id:0 and user.id:(* and not 0)
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1515
+Index: geneve-ut-1516
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "ProcessRollup2") and
@@ -22058,7 +22209,7 @@ process where host.os.type == "linux" and event.type == "start" and event.action
 
 Branch count: 1  
 Document count: 5  
-Index: geneve-ut-1516
+Index: geneve-ut-1517
 
 ```python
 sequence by host.id, process.parent.entity_id, process.executable with maxspan=5s
@@ -22072,7 +22223,7 @@ sequence by host.id, process.parent.entity_id, process.executable with maxspan=5
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1517
+Index: geneve-ut-1518
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and (
@@ -22088,7 +22239,7 @@ process.interactive == true and process.parent.interactive == true
 
 Branch count: 13  
 Document count: 13  
-Index: geneve-ut-1519
+Index: geneve-ut-1520
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -22116,7 +22267,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1521
+Index: geneve-ut-1522
 
 ```python
 file where host.os.type == "linux" and file.path : "/*GCONV_PATH*"
@@ -22128,7 +22279,7 @@ file where host.os.type == "linux" and file.path : "/*GCONV_PATH*"
 
 Branch count: 4  
 Document count: 8  
-Index: geneve-ut-1522
+Index: geneve-ut-1523
 
 ```python
 sequence by host.id, process.entity_id with maxspan=1s
@@ -22144,7 +22295,7 @@ sequence by host.id, process.entity_id with maxspan=1s
 
 Branch count: 6  
 Document count: 24  
-Index: geneve-ut-1523
+Index: geneve-ut-1524
 
 ```python
 sequence by host.id with maxspan=1m
@@ -22164,7 +22315,7 @@ sequence by host.id with maxspan=1m
 
 Branch count: 64  
 Document count: 64  
-Index: geneve-ut-1525
+Index: geneve-ut-1526
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and (
@@ -22204,7 +22355,7 @@ not process.parent.executable like (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1527
+Index: geneve-ut-1528
 
 ```python
 event.category:process and event.type:start and process.args:(echo and *NOPASSWD*ALL*)
@@ -22216,7 +22367,7 @@ event.category:process and event.type:start and process.args:(echo and *NOPASSWD
 
 Branch count: 14  
 Document count: 28  
-Index: geneve-ut-1528
+Index: geneve-ut-1529
 
 ```python
 sequence by host.id, process.parent.entity_id with maxspan=15s
@@ -22237,7 +22388,7 @@ sequence by host.id, process.parent.entity_id with maxspan=15s
 
 Branch count: 14  
 Document count: 28  
-Index: geneve-ut-1529
+Index: geneve-ut-1530
 
 ```python
 sequence by host.id with maxspan=15s
@@ -22258,7 +22409,7 @@ sequence by host.id with maxspan=15s
 
 Branch count: 14  
 Document count: 28  
-Index: geneve-ut-1530
+Index: geneve-ut-1531
 
 ```python
 sequence by host.id, process.entity_id with maxspan=30s
@@ -22279,7 +22430,7 @@ sequence by host.id, process.entity_id with maxspan=30s
 
 Branch count: 341  
 Document count: 682  
-Index: geneve-ut-1531
+Index: geneve-ut-1532
 
 ```python
 sequence by host.id, process.parent.pid with maxspan=30s
@@ -22305,7 +22456,7 @@ sequence by host.id, process.parent.pid with maxspan=30s
 
 Branch count: 5  
 Document count: 10  
-Index: geneve-ut-1532
+Index: geneve-ut-1533
 
 ```python
 sequence by process.parent.entity_id, host.id with maxspan=60s
@@ -22321,7 +22472,7 @@ sequence by process.parent.entity_id, host.id with maxspan=60s
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1533
+Index: geneve-ut-1534
 
 ```python
 iam where host.os.type == "windows" and event.action == "renamed-user-account" and
@@ -22335,7 +22486,7 @@ iam where host.os.type == "windows" and event.action == "renamed-user-account" a
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-1534
+Index: geneve-ut-1535
 
 ```python
 process where host.os.type == "windows" and event.action == "start" and
@@ -22358,7 +22509,7 @@ process where host.os.type == "windows" and event.action == "start" and
 
 Branch count: 13  
 Document count: 13  
-Index: geneve-ut-1536
+Index: geneve-ut-1537
 
 ```python
 process where host.os.type == "linux" and auditd.data.syscall == "prctl" and auditd.data.a0 == "f" and
@@ -22375,7 +22526,7 @@ not process.executable like ("/home/*/.vscode-server/*", "/tmp/VeeamAgent*", "/h
 
 Branch count: 27  
 Document count: 54  
-Index: geneve-ut-1539
+Index: geneve-ut-1540
 
 ```python
 sequence by host.id, process.entity_id with maxspan=3s
@@ -22398,7 +22549,7 @@ sequence by host.id, process.entity_id with maxspan=3s
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1540
+Index: geneve-ut-1541
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -22411,7 +22562,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1541
+Index: geneve-ut-1542
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -22425,7 +22576,7 @@ process.args : "-s" and process.args : "-d" and process.args : "rssocks"
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1542
+Index: geneve-ut-1543
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -22442,7 +22593,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1543
+Index: geneve-ut-1544
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -22496,7 +22647,7 @@ not (
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1544
+Index: geneve-ut-1545
 
 ```python
 any where host.os.type == "windows" and
@@ -22523,7 +22674,7 @@ any where host.os.type == "windows" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1550
+Index: geneve-ut-1551
 
 ```python
 file where host.os.type == "windows" and
@@ -22538,7 +22689,7 @@ file where host.os.type == "windows" and
 
 Branch count: 11  
 Document count: 11  
-Index: geneve-ut-1551
+Index: geneve-ut-1552
 
 ```python
 /* Identifies the modification of RDP Shadow registry or
@@ -22569,7 +22720,7 @@ any where host.os.type == "windows" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1552
+Index: geneve-ut-1553
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -22583,7 +22734,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 48  
 Document count: 144  
-Index: geneve-ut-1553
+Index: geneve-ut-1554
 
 ```python
 sequence with maxspan=1m
@@ -22625,7 +22776,7 @@ sequence with maxspan=1m
 
 Branch count: 400  
 Document count: 400  
-Index: geneve-ut-1554
+Index: geneve-ut-1555
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -22650,7 +22801,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 64  
 Document count: 64  
-Index: geneve-ut-1555
+Index: geneve-ut-1556
 
 ```python
 registry where host.os.type == "windows" and event.action != "deletion" and
@@ -22700,31 +22851,11 @@ registry where host.os.type == "windows" and event.action != "deletion" and
 
 
 
-### Potential Reverse Shell
-
-Branch count: 864  
-Document count: 1728  
-Index: geneve-ut-1556
-
-```python
-sequence by host.id with maxspan=5s
-  [network where event.type == "start" and host.os.type == "linux" and
-     event.action in ("connection_attempted", "connection_accepted") and
-     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "socat") and destination.ip != null and
-     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")] by process.entity_id
-  [process where event.type == "start" and host.os.type == "linux" and event.action in ("exec", "fork") and
-     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish") and (
-       (process.args : ("-i", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
-   )] by process.parent.entity_id
-```
-
-
-
 ### Potential Reverse Shell Activity via Terminal
 
 Branch count: 80  
 Document count: 80  
-Index: geneve-ut-1557
+Index: geneve-ut-1558
 
 ```python
 process where event.type in ("start", "process_started") and
@@ -22743,35 +22874,15 @@ process where event.type in ("start", "process_started") and
 
 ### Potential Reverse Shell via Background Process
 
-Branch count: 64  
-Document count: 64  
-Index: geneve-ut-1558
+Branch count: 88  
+Document count: 88  
+Index: geneve-ut-1559
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
 event.action in ("exec", "exec_event", "start", "ProcessRollup2") and
 process.name in ("setsid", "nohup") and process.args : "*/dev/tcp/*0>&1*" and
-process.parent.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish")
-```
-
-
-
-### Potential Reverse Shell via Child
-
-Branch count: 432  
-Document count: 864  
-Index: geneve-ut-1559
-
-```python
-sequence by host.id, process.entity_id with maxspan=5s
-  [network where event.type == "start" and host.os.type == "linux" and
-     event.action in ("connection_attempted", "connection_accepted") and
-     process.name : ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "socat") and destination.ip != null and
-     not cidrmatch(destination.ip, "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "::1")]
-  [process where event.type == "start" and host.os.type == "linux" and event.action == "exec" and
-     process.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish") and (
-       (process.args : ("-i", "-l")) or (process.parent.name == "socat" and process.parent.args : "*exec*")
-   )]
+process.parent.name in ("bash", "dash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh", "ash", "busybox")
 ```
 
 
@@ -22780,7 +22891,7 @@ sequence by host.id, process.entity_id with maxspan=5s
 
 Branch count: 288  
 Document count: 576  
-Index: geneve-ut-1560
+Index: geneve-ut-1561
 
 ```python
 sequence by host.id with maxspan=5s
@@ -22818,7 +22929,7 @@ sequence by host.id with maxspan=5s
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1564
+Index: geneve-ut-1565
 
 ```python
 host.os.type:linux and event.category:process and 
@@ -22833,7 +22944,7 @@ user.effective.id:0 and process.args:-p
 
 Branch count: 216  
 Document count: 216  
-Index: geneve-ut-1565
+Index: geneve-ut-1566
 
 ```python
 process where event.type == "start" and host.os.type in ("linux", "windows") and
@@ -22868,7 +22979,7 @@ process where event.type == "start" and host.os.type in ("linux", "windows") and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1566
+Index: geneve-ut-1567
 
 ```python
 file where host.os.type in ("linux", "windows") and event.action == "creation" and
@@ -22885,7 +22996,7 @@ file where host.os.type in ("linux", "windows") and event.action == "creation" a
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1569
+Index: geneve-ut-1570
 
 ```python
 sequence by host.id with maxspan=3s
@@ -22899,7 +23010,7 @@ sequence by host.id with maxspan=3s
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1571
+Index: geneve-ut-1572
 
 ```python
 process where event.type == "start" and event.action like ("exec", "exec_event", "start", "ProcessRollup2", "executed", "process_started", "Process Create*") and
@@ -22912,7 +23023,7 @@ process.name : ("gitleaks.exe", "gitleaks")
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1572
+Index: geneve-ut-1573
 
 ```python
 file where host.os.type == "windows" and event.type == "change" and file.name : "*AAA.AAA"
@@ -22924,7 +23035,7 @@ file where host.os.type == "windows" and event.type == "change" and file.name : 
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1574
+Index: geneve-ut-1575
 
 ```python
 event.code:"5136" and host.os.type:"windows" and winlog.event_data.AttributeLDAPDisplayName:"msDS-KeyCredentialLink" and
@@ -22939,7 +23050,7 @@ event.code:"5136" and host.os.type:"windows" and winlog.event_data.AttributeLDAP
 
 Branch count: 32  
 Document count: 96  
-Index: geneve-ut-1576
+Index: geneve-ut-1577
 
 ```python
 /* Incoming RDP followed by a new RunMRU string value set to cmd, powershell, taskmgr or tsclient, followed by process execution within 1m */
@@ -22967,7 +23078,7 @@ sequence by host.id with maxspan=1m
 
 Branch count: 648  
 Document count: 1296  
-Index: geneve-ut-1577
+Index: geneve-ut-1578
 
 ```python
 sequence by host.id with maxspan=1s
@@ -22992,7 +23103,7 @@ sequence by host.id with maxspan=1s
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1582
+Index: geneve-ut-1583
 
 ```python
 file where host.os.type == "linux" and event.action in ("creation", "rename") and
@@ -23029,7 +23140,7 @@ file.path in ("/usr/bin/sudo", "/bin/sudo") and not (
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1583
+Index: geneve-ut-1584
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23043,7 +23154,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1584
+Index: geneve-ut-1585
 
 ```python
 sequence by host.id, process.session_leader.entity_id with maxspan=15s
@@ -23059,7 +23170,7 @@ sequence by host.id, process.session_leader.entity_id with maxspan=15s
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1585
+Index: geneve-ut-1586
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -23073,7 +23184,7 @@ not user.Ext.real.id == "0" and not group.Ext.real.id == "0"
 
 Branch count: 94  
 Document count: 94  
-Index: geneve-ut-1586
+Index: geneve-ut-1587
 
 ```python
 file where host.os.type == "linux" and event.action in ("creation", "file_create_event") and file.extension == "swp" and
@@ -23103,7 +23214,7 @@ file.path : (
 
 Branch count: 16  
 Document count: 16  
-Index: geneve-ut-1587
+Index: geneve-ut-1588
 
 ```python
 file where host.os.type == "windows" and event.type in ("change", "deletion") and
@@ -23132,7 +23243,7 @@ file where host.os.type == "windows" and event.type in ("change", "deletion") an
 
 Branch count: 48  
 Document count: 48  
-Index: geneve-ut-1588
+Index: geneve-ut-1589
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23148,7 +23259,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-1589
+Index: geneve-ut-1590
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23162,7 +23273,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 84  
 Document count: 84  
-Index: geneve-ut-1591
+Index: geneve-ut-1592
 
 ```python
 file where host.os.type == "windows" and
@@ -23212,7 +23323,7 @@ file where host.os.type == "windows" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1593
+Index: geneve-ut-1594
 
 ```python
 process where event.type == "start" and
@@ -23229,7 +23340,7 @@ process where event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1594
+Index: geneve-ut-1595
 
 ```python
 process where event.type == "start" and
@@ -23243,7 +23354,7 @@ process.args like~ ("*--socks5-server*", "*--outbound-http-proxy-listen*")
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1595
+Index: geneve-ut-1596
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23257,7 +23368,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 15  
 Document count: 15  
-Index: geneve-ut-1596
+Index: geneve-ut-1597
 
 ```python
 any where host.os.type == "windows" and
@@ -23290,7 +23401,7 @@ any where host.os.type == "windows" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1597
+Index: geneve-ut-1598
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23310,7 +23421,7 @@ not process.parent.command_line like ("linode-longview", "*bootstrap*", "*homebr
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1598
+Index: geneve-ut-1599
 
 ```python
 data_stream.dataset : "network_traffic.http" and
@@ -23328,7 +23439,7 @@ data_stream.dataset : "network_traffic.http" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1599
+Index: geneve-ut-1600
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -23345,7 +23456,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1600
+Index: geneve-ut-1601
 
 ```python
 any where host.os.type == "windows" and event.code == "5137" and winlog.event_data.ObjectDN : "DC=wpad,*"
@@ -23357,7 +23468,7 @@ any where host.os.type == "windows" and event.code == "5137" and winlog.event_da
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1601
+Index: geneve-ut-1602
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.parent.name : "wuauclt.exe" and
@@ -23374,7 +23485,7 @@ process.executable : (
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1603
+Index: geneve-ut-1604
 
 ```python
 sequence by agent.id with maxspan=10s
@@ -23399,7 +23510,7 @@ sequence by agent.id with maxspan=10s
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-1607
+Index: geneve-ut-1608
 
 ```python
 (
@@ -23427,7 +23538,7 @@ destination.port: (2087 or 2086 or 2083 or 2082 or 2095 or 2096)
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1609
+Index: geneve-ut-1610
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and
@@ -23454,7 +23565,7 @@ file where host.os.type == "windows" and event.type != "deletion" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1610
+Index: geneve-ut-1611
 
 ```python
 file where host.os.type == "linux" and event.action == "creation" and
@@ -23468,7 +23579,7 @@ user.id != "0"
 
 Branch count: 128  
 Document count: 768  
-Index: geneve-ut-1611
+Index: geneve-ut-1612
 
 ```python
 sequence by okta.actor.id with maxspan=10m
@@ -23501,7 +23612,7 @@ sequence by okta.actor.id with maxspan=10m
 
 Branch count: 144  
 Document count: 144  
-Index: geneve-ut-1612
+Index: geneve-ut-1613
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23518,7 +23629,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-1613
+Index: geneve-ut-1614
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23541,7 +23652,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1615
+Index: geneve-ut-1616
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23558,7 +23669,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1616
+Index: geneve-ut-1617
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23583,7 +23694,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1618
+Index: geneve-ut-1619
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23596,7 +23707,7 @@ powershell.file.script_block_text:(MiniDumpWriteDump or MiniDumpWithFullMemory o
 
 Branch count: 9  
 Document count: 9  
-Index: geneve-ut-1620
+Index: geneve-ut-1621
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23620,7 +23731,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1621
+Index: geneve-ut-1622
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -23648,7 +23759,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1622
+Index: geneve-ut-1623
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23687,7 +23798,7 @@ not user.id : "S-1-5-18"
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1624
+Index: geneve-ut-1625
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23709,7 +23820,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 54  
 Document count: 54  
-Index: geneve-ut-1625
+Index: geneve-ut-1626
 
 ```python
 event.category: "process" and host.os.type:windows and
@@ -23755,7 +23866,7 @@ not user.id : "S-1-5-18"
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-1626
+Index: geneve-ut-1627
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23800,7 +23911,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1627
+Index: geneve-ut-1628
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23819,7 +23930,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-1628
+Index: geneve-ut-1629
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23844,7 +23955,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1630
+Index: geneve-ut-1631
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23868,7 +23979,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 639  
 Document count: 639  
-Index: geneve-ut-1631
+Index: geneve-ut-1632
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23912,7 +24023,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1633
+Index: geneve-ut-1634
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23939,7 +24050,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1634
+Index: geneve-ut-1635
 
 ```python
 event.category:process and host.os.type:windows and
@@ -23978,7 +24089,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 240  
 Document count: 240  
-Index: geneve-ut-1636
+Index: geneve-ut-1637
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -23999,7 +24110,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 4  
 Document count: 8  
-Index: geneve-ut-1639
+Index: geneve-ut-1640
 
 ```python
 sequence by host.id, process.entity_id with maxspan=1s
@@ -24039,7 +24150,7 @@ sequence by host.id, process.entity_id with maxspan=1s
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1640
+Index: geneve-ut-1641
 
 ```python
 sequence by host.id, process.entry_leader.entity_id with maxspan=1m
@@ -24056,7 +24167,7 @@ sequence by host.id, process.entry_leader.entity_id with maxspan=1m
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1641
+Index: geneve-ut-1642
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -24070,7 +24181,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1643
+Index: geneve-ut-1644
 
 ```python
 file where host.os.type == "windows" and
@@ -24089,7 +24200,7 @@ file where host.os.type == "windows" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1644
+Index: geneve-ut-1645
 
 ```python
 file where host.os.type == "macos" and event.action == "modification" and
@@ -24103,7 +24214,7 @@ file where host.os.type == "macos" and event.action == "modification" and
 
 Branch count: 890  
 Document count: 890  
-Index: geneve-ut-1645
+Index: geneve-ut-1646
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and (
@@ -24161,7 +24272,7 @@ not (
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1646
+Index: geneve-ut-1647
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -24179,7 +24290,7 @@ registry.path : (
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1648
+Index: geneve-ut-1649
 
 ```python
 process where event.type == "start" and event.action in ("exec", "exec_event", "start", "ProcessRollup2", "executed", "process_started") and
@@ -24197,7 +24308,7 @@ not (
 
 Branch count: 7  
 Document count: 7  
-Index: geneve-ut-1651
+Index: geneve-ut-1652
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -24211,7 +24322,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1653
+Index: geneve-ut-1654
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -24226,7 +24337,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1654
+Index: geneve-ut-1655
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start") and
@@ -24249,7 +24360,7 @@ process.name == "setcap" and not (
 
 Branch count: 48  
 Document count: 48  
-Index: geneve-ut-1656
+Index: geneve-ut-1657
 
 ```python
 process where host.os.type == "windows" and event.action == "start" and
@@ -24331,7 +24442,7 @@ not (process.parent.executable : ("?:\\Windows\\System32\\spoolsv.exe", "?:\\Win
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1657
+Index: geneve-ut-1658
 
 ```python
 sequence by winlog.computer_name with maxspan=1m
@@ -24352,7 +24463,7 @@ sequence by winlog.computer_name with maxspan=1m
 
 Branch count: 11  
 Document count: 11  
-Index: geneve-ut-1658
+Index: geneve-ut-1659
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.args != null and 
@@ -24378,7 +24489,7 @@ process where host.os.type == "windows" and event.type == "start" and process.ar
 
 Branch count: 9  
 Document count: 18  
-Index: geneve-ut-1660
+Index: geneve-ut-1661
 
 ```python
 sequence by process.entity_id, host.id with maxspan=30s
@@ -24396,7 +24507,7 @@ sequence by process.entity_id, host.id with maxspan=30s
 
 Branch count: 66  
 Document count: 66  
-Index: geneve-ut-1661
+Index: geneve-ut-1662
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -24449,7 +24560,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1662
+Index: geneve-ut-1663
 
 ```python
 event.kind:alert and event.module:endgame and endgame.metadata.type:detection and (event.action:kernel_shellcode_event or endgame.event_subtype_full:kernel_shellcode_event)
@@ -24461,7 +24572,7 @@ event.kind:alert and event.module:endgame and endgame.metadata.type:detection an
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1663
+Index: geneve-ut-1664
 
 ```python
 event.kind:alert and event.module:endgame and endgame.metadata.type:prevention and (event.action:kernel_shellcode_event or endgame.event_subtype_full:kernel_shellcode_event)
@@ -24473,7 +24584,7 @@ event.kind:alert and event.module:endgame and endgame.metadata.type:prevention a
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1664
+Index: geneve-ut-1665
 
 ```python
 process where host.os.type == "windows" and
@@ -24488,7 +24599,7 @@ process where host.os.type == "windows" and
 
 Branch count: 171  
 Document count: 171  
-Index: geneve-ut-1665
+Index: geneve-ut-1666
 
 ```python
 process where event.type == "start" and host.os.type == "linux" and event.action in ("exec", "exec_event", "start") and
@@ -24548,7 +24659,7 @@ not (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1667
+Index: geneve-ut-1668
 
 ```python
 host.os.type:"linux" and data_stream.dataset:"system.syslog" and process.name:"kernel" and
@@ -24561,7 +24672,7 @@ message:"started with executable stack"
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1668
+Index: geneve-ut-1669
 
 ```python
 process where event.type == "start" and event.action in ("exec", "exec_event", "executed", "process_started") and
@@ -24574,7 +24685,7 @@ process.name : "* "
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1669
+Index: geneve-ut-1670
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -24590,7 +24701,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1670
+Index: geneve-ut-1671
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -24622,7 +24733,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1671
+Index: geneve-ut-1672
 
 ```python
 process where event.action == "exec" and host.os.type == "macos" and
@@ -24646,7 +24757,7 @@ process where event.action == "exec" and host.os.type == "macos" and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1674
+Index: geneve-ut-1675
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.name : ("ssh.exe", "sftp.exe") and
@@ -24663,7 +24774,7 @@ process where host.os.type == "windows" and event.type == "start" and process.na
 
 Branch count: 72  
 Document count: 72  
-Index: geneve-ut-1675
+Index: geneve-ut-1676
 
 ```python
 process where host.os.type == "linux" and  event.type == "start" and event.action == "exec" and process.parent.name == "busybox" and
@@ -24692,7 +24803,7 @@ not (
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1676
+Index: geneve-ut-1677
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -24706,7 +24817,7 @@ process.name == "proxychains"
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1677
+Index: geneve-ut-1678
 
 ```python
 sequence by process.entity_id
@@ -24731,7 +24842,7 @@ sequence by process.entity_id
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1678
+Index: geneve-ut-1679
 
 ```python
 file where host.os.type == "linux" and event.action == "creation" and file.extension == "pth" and
@@ -24761,7 +24872,7 @@ file.path like (
 
 Branch count: 7  
 Document count: 7  
-Index: geneve-ut-1679
+Index: geneve-ut-1680
 
 ```python
 file where host.os.type == "linux" and event.type == "creation" and process.executable != null and
@@ -24789,7 +24900,7 @@ file.path like (
 
 Branch count: 192  
 Document count: 192  
-Index: geneve-ut-1680
+Index: geneve-ut-1681
 
 ```python
 file where host.os.type == "macos" and event.action in ("modification", "rename") and
@@ -24813,7 +24924,7 @@ file where host.os.type == "macos" and event.action in ("modification", "rename"
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1681
+Index: geneve-ut-1682
 
 ```python
 file where event.action == "extended_attributes_delete" and host.os.type == "macos" and process.executable != null and
@@ -24834,7 +24945,7 @@ file where event.action == "extended_attributes_delete" and host.os.type == "mac
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1682
+Index: geneve-ut-1683
 
 ```python
 event.category:process and host.os.type:macos and event.type:start and event.action:exec and
@@ -24859,7 +24970,7 @@ not process.Ext.effective_parent.executable:(
 
 Branch count: 121  
 Document count: 121  
-Index: geneve-ut-1683
+Index: geneve-ut-1684
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -24883,7 +24994,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-1685
+Index: geneve-ut-1686
 
 ```python
 (data_stream.dataset: network_traffic.flow or (event.category: (network or network_traffic))) and
@@ -24935,7 +25046,7 @@ Index: geneve-ut-1685
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1686
+Index: geneve-ut-1687
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -24963,7 +25074,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 4  
 Document count: 8  
-Index: geneve-ut-1687
+Index: geneve-ut-1688
 
 ```python
 sequence by process.entity_id with maxspan=1m
@@ -24982,7 +25093,7 @@ sequence by process.entity_id with maxspan=1m
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-1688
+Index: geneve-ut-1689
 
 ```python
 (data_stream.dataset:(fortinet_fortigate.log or network_traffic.flow) or event.category:(network or network_traffic)) and
@@ -25033,7 +25144,7 @@ Index: geneve-ut-1688
 
 Branch count: 72  
 Document count: 72  
-Index: geneve-ut-1689
+Index: geneve-ut-1690
 
 ```python
 (data_stream.dataset:(fortinet_fortigate.log or network_traffic.flow) or event.category:(network or network_traffic)) and
@@ -25087,7 +25198,7 @@ Index: geneve-ut-1689
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1691
+Index: geneve-ut-1692
 
 ```python
 event.kind : alert and event.code : ransomware and (event.type : allowed or (event.type: denied and event.outcome: failure))
@@ -25099,7 +25210,7 @@ event.kind : alert and event.code : ransomware and (event.type : allowed or (eve
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1692
+Index: geneve-ut-1693
 
 ```python
 event.kind:alert and event.module:endgame and endgame.metadata.type:detection and (event.action:ransomware_event or endgame.event_subtype_full:ransomware_event)
@@ -25111,7 +25222,7 @@ event.kind:alert and event.module:endgame and endgame.metadata.type:detection an
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1693
+Index: geneve-ut-1694
 
 ```python
 event.kind : alert and event.code : ransomware and event.type : denied and event.outcome : success
@@ -25123,7 +25234,7 @@ event.kind : alert and event.code : ransomware and event.type : denied and event
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1694
+Index: geneve-ut-1695
 
 ```python
 event.kind:alert and event.module:endgame and endgame.metadata.type:prevention and (event.action:ransomware_event or endgame.event_subtype_full:ransomware_event)
@@ -25135,7 +25246,7 @@ event.kind:alert and event.module:endgame and endgame.metadata.type:prevention a
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-1701
+Index: geneve-ut-1702
 
 ```python
 (data_stream.dataset:"cisco_ftd.log" and message:"SERVER-WEBAPP React Server Components remote code execution attempt") or
@@ -25150,7 +25261,7 @@ Index: geneve-ut-1701
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1702
+Index: geneve-ut-1703
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -25163,7 +25274,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1703
+Index: geneve-ut-1704
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -25201,7 +25312,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-1705
+Index: geneve-ut-1706
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -25216,7 +25327,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1706
+Index: geneve-ut-1707
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -25235,7 +25346,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 120  
 Document count: 240  
-Index: geneve-ut-1707
+Index: geneve-ut-1708
 
 ```python
 sequence with maxspan=1m
@@ -25283,7 +25394,7 @@ sequence with maxspan=1m
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-1709
+Index: geneve-ut-1710
 
 ```python
 file where host.os.type == "windows" and event.type == "creation" and process.name : "TeamViewer.exe" and
@@ -25306,7 +25417,7 @@ file where host.os.type == "windows" and event.type == "creation" and process.na
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1712
+Index: geneve-ut-1713
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -25320,7 +25431,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1713
+Index: geneve-ut-1714
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -25334,7 +25445,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 136  
 Document count: 272  
-Index: geneve-ut-1715
+Index: geneve-ut-1716
 
 ```python
 sequence by process.entity_id with maxspan=1m
@@ -25352,7 +25463,7 @@ sequence by process.entity_id with maxspan=1m
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1716
+Index: geneve-ut-1717
 
 ```python
 process where event.type == "start" and event.action in ("exec", "exec_event", "start", "ProcessRollup2", "executed", "process_started") and
@@ -25366,7 +25477,7 @@ process where event.type == "start" and event.action in ("exec", "exec_event", "
 
 Branch count: 32  
 Document count: 64  
-Index: geneve-ut-1717
+Index: geneve-ut-1718
 
 ```python
 sequence by host.id with maxspan=1m
@@ -25386,7 +25497,7 @@ sequence by host.id with maxspan=1m
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-1718
+Index: geneve-ut-1719
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -25415,7 +25526,7 @@ not process.parent.executable like ("/usr/local/jamf/bin/jamf", "/usr/libexec/xp
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1719
+Index: geneve-ut-1720
 
 ```python
 /* Task Scheduler service incoming connection followed by TaskCache registry modification  */
@@ -25435,7 +25546,7 @@ sequence by host.id, process.entity_id with maxspan = 1m
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1720
+Index: geneve-ut-1721
 
 ```python
 iam where host.os.type == "windows" and event.action == "scheduled-task-created" and
@@ -25448,7 +25559,7 @@ iam where host.os.type == "windows" and event.action == "scheduled-task-created"
 
 Branch count: 23  
 Document count: 23  
-Index: geneve-ut-1721
+Index: geneve-ut-1722
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -25480,7 +25591,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1722
+Index: geneve-ut-1723
 
 ```python
 sequence by winlog.logon.id, winlog.computer_name with maxspan=1m
@@ -25522,7 +25633,7 @@ sequence by winlog.logon.id, winlog.computer_name with maxspan=1m
 
 Branch count: 16  
 Document count: 32  
-Index: geneve-ut-1723
+Index: geneve-ut-1724
 
 ```python
 sequence with maxspan=1m
@@ -25545,7 +25656,7 @@ sequence with maxspan=1m
 
 Branch count: 4  
 Document count: 8  
-Index: geneve-ut-1724
+Index: geneve-ut-1725
 
 ```python
 sequence with maxspan=1s
@@ -25593,7 +25704,7 @@ sequence with maxspan=1s
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1725
+Index: geneve-ut-1726
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -25610,7 +25721,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-1727
+Index: geneve-ut-1728
 
 ```python
 event.category:file and host.os.type:linux and event.type:change and 
@@ -25639,7 +25750,7 @@ not (
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1729
+Index: geneve-ut-1730
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start") and
@@ -25667,7 +25778,7 @@ process.name in ("update-ca-trust", "update-ca-certificates") and not (
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1730
+Index: geneve-ut-1731
 
 ```python
 sequence by host.id, process.entry_leader.entity_id with maxspan=30s
@@ -25684,7 +25795,7 @@ sequence by host.id, process.entry_leader.entity_id with maxspan=30s
 
 Branch count: 72  
 Document count: 72  
-Index: geneve-ut-1731
+Index: geneve-ut-1732
 
 ```python
 (data_stream.dataset: (network_traffic.http or network_traffic.tls or fortinet_fortigate.log) or
@@ -25732,7 +25843,7 @@ Index: geneve-ut-1731
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1732
+Index: geneve-ut-1733
 
 ```python
 file where host.os.type == "linux" and event.action in ("creation", "file_create_event", "rename", "file_rename_event")
@@ -25751,7 +25862,7 @@ and file.path : "/etc/selinux/config" and not (
 
 Branch count: 32  
 Document count: 32  
-Index: geneve-ut-1733
+Index: geneve-ut-1734
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and registry.value : ("Dll", "$Dll") and
@@ -25772,7 +25883,7 @@ registry where host.os.type == "windows" and event.type == "change" and registry
 
 Branch count: 83  
 Document count: 166  
-Index: geneve-ut-1736
+Index: geneve-ut-1737
 
 ```python
 sequence by process.entity_id with maxspan=1m
@@ -25815,7 +25926,7 @@ sequence by process.entity_id with maxspan=1m
 
 Branch count: 15  
 Document count: 15  
-Index: geneve-ut-1737
+Index: geneve-ut-1738
 
 ```python
 (data_stream.dataset: (fortinet_fortigate.log or network_traffic.flow or zeek.smtp) or event.category:(network or network_traffic)) and
@@ -25855,7 +25966,7 @@ Index: geneve-ut-1737
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1741
+Index: geneve-ut-1742
 
 ```python
 file where host.os.type == "linux" and event.type == "deletion" and file.name in ("authorized_keys", "authorized_keys2") and
@@ -25874,7 +25985,7 @@ not (
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1742
+Index: geneve-ut-1743
 
 ```python
 file where host.os.type == "linux" and event.action in ("creation", "file_create_event") and
@@ -25888,7 +25999,7 @@ not file.name : "known_hosts.*"
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1744
+Index: geneve-ut-1745
 
 ```python
 file where host.os.type == "linux" and event.type == "deletion" and process.executable != null and
@@ -25911,7 +26022,7 @@ not (
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-1746
+Index: geneve-ut-1747
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -25929,7 +26040,7 @@ process.name == "find" and process.args : "-perm" and process.args : (
 
 Branch count: 60  
 Document count: 120  
-Index: geneve-ut-1747
+Index: geneve-ut-1748
 
 ```python
 sequence by host.id with maxspan = 30s
@@ -25950,7 +26061,7 @@ sequence by host.id with maxspan = 30s
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1748
+Index: geneve-ut-1749
 
 ```python
 any where host.os.type == "windows" and event.code in ("5136", "5145") and
@@ -25977,7 +26088,7 @@ any where host.os.type == "windows" and event.code in ("5136", "5145") and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1749
+Index: geneve-ut-1750
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -25991,7 +26102,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-1750
+Index: geneve-ut-1751
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -26006,7 +26117,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 27  
 Document count: 27  
-Index: geneve-ut-1751
+Index: geneve-ut-1752
 
 ```python
 file where host.os.type == "macos" and event.action == "modification" and
@@ -26047,7 +26158,7 @@ file where host.os.type == "macos" and event.action == "modification" and
 
 Branch count: 58  
 Document count: 58  
-Index: geneve-ut-1752
+Index: geneve-ut-1753
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -26097,7 +26208,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 9  
 Document count: 18  
-Index: geneve-ut-1753
+Index: geneve-ut-1754
 
 ```python
 sequence by process.entity_id with maxspan=1m
@@ -26122,7 +26233,7 @@ sequence by process.entity_id with maxspan=1m
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1754
+Index: geneve-ut-1755
 
 ```python
 any where host.os.type == "windows" and event.provider: "Microsoft-Windows-Security-Auditing" and
@@ -26173,7 +26284,7 @@ any where host.os.type == "windows" and event.provider: "Microsoft-Windows-Secur
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1755
+Index: geneve-ut-1756
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -26187,7 +26298,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1758
+Index: geneve-ut-1759
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -26201,7 +26312,7 @@ process.args : "/namespace:\\\\root\\SecurityCenter2" and process.args : "Get"
 
 Branch count: 480  
 Document count: 480  
-Index: geneve-ut-1759
+Index: geneve-ut-1760
 
 ```python
 process where event.type == "start" and
@@ -26273,7 +26384,7 @@ process.name : ("grep", "egrep", "pgrep") and user.id != "0" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1760
+Index: geneve-ut-1761
 
 ```python
 host.os.type:linux and event.dataset:"system.syslog" and process.name:kernel and message:segfault
@@ -26285,7 +26396,7 @@ host.os.type:linux and event.dataset:"system.syslog" and process.name:kernel and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1762
+Index: geneve-ut-1763
 
 ```python
 event.code : "4719" and host.os.type : "windows" and
@@ -26306,7 +26417,7 @@ event.code : "4719" and host.os.type : "windows" and
 
 Branch count: 33  
 Document count: 66  
-Index: geneve-ut-1763
+Index: geneve-ut-1764
 
 ```python
 sequence by process.entity_id with maxspan=30s
@@ -26327,7 +26438,7 @@ sequence by process.entity_id with maxspan=30s
 
 Branch count: 648  
 Document count: 648  
-Index: geneve-ut-1764
+Index: geneve-ut-1765
 
 ```python
 process where host.os.type in ("linux", "macos") and
@@ -26389,7 +26500,7 @@ process where host.os.type in ("linux", "macos") and
 
 Branch count: 60  
 Document count: 60  
-Index: geneve-ut-1766
+Index: geneve-ut-1767
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -26406,7 +26517,7 @@ process.command_line like~ (
 
 Branch count: 1682  
 Document count: 1682  
-Index: geneve-ut-1767
+Index: geneve-ut-1768
 
 ```python
 host.os.type:"linux" and 
@@ -26469,7 +26580,7 @@ file.path:(
 
 Branch count: 42  
 Document count: 42  
-Index: geneve-ut-1768
+Index: geneve-ut-1769
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -26487,7 +26598,7 @@ process.command_line like~ (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1769
+Index: geneve-ut-1770
 
 ```python
 event.code:4704 and host.os.type:"windows" and winlog.event_data.PrivilegeList:"SeEnableDelegationPrivilege"
@@ -26499,7 +26610,7 @@ event.code:4704 and host.os.type:"windows" and winlog.event_data.PrivilegeList:"
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1770
+Index: geneve-ut-1771
 
 ```python
 file where host.os.type == "windows" and
@@ -26532,7 +26643,7 @@ file where host.os.type == "windows" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1771
+Index: geneve-ut-1772
 
 ```python
 event.kind: event and data_stream.dataset: sentinel_one.alert
@@ -26544,7 +26655,7 @@ event.kind: event and data_stream.dataset: sentinel_one.alert
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1772
+Index: geneve-ut-1773
 
 ```python
 event.kind: alert and data_stream.dataset: sentinel_one.threat
@@ -26556,7 +26667,7 @@ event.kind: alert and data_stream.dataset: sentinel_one.threat
 
 Branch count: 16  
 Document count: 32  
-Index: geneve-ut-1773
+Index: geneve-ut-1774
 
 ```python
 sequence by process.entity_id with maxspan = 1m
@@ -26573,7 +26684,7 @@ sequence by process.entity_id with maxspan = 1m
 
 Branch count: 96  
 Document count: 96  
-Index: geneve-ut-1774
+Index: geneve-ut-1775
 
 ```python
 /* This rule is not compatible with Sysmon due to user.id issues */
@@ -26593,7 +26704,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-1776
+Index: geneve-ut-1777
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -26608,7 +26719,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1777
+Index: geneve-ut-1778
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -26629,7 +26740,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1778
+Index: geneve-ut-1779
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -26652,7 +26763,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1779
+Index: geneve-ut-1780
 
 ```python
 process where event.type == "start" and process.name : "sc.exe" and
@@ -26665,7 +26776,7 @@ process where event.type == "start" and process.name : "sc.exe" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1780
+Index: geneve-ut-1781
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -26682,7 +26793,7 @@ process.name == "setcap" and process.args : "cap_set?id+ep" and not (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1782
+Index: geneve-ut-1783
 
 ```python
 file where host.os.type == "linux" and event.type == "change" and event.action == "rename" and
@@ -26707,7 +26818,7 @@ not (
 
 Branch count: 318  
 Document count: 318  
-Index: geneve-ut-1784
+Index: geneve-ut-1785
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -26741,7 +26852,7 @@ not (
 
 Branch count: 140  
 Document count: 140  
-Index: geneve-ut-1785
+Index: geneve-ut-1786
 
 ```python
 file where host.os.type == "linux" and event.action == "creation" and file.path : (
@@ -26790,7 +26901,7 @@ file where host.os.type == "linux" and event.action == "creation" and file.path 
 
 Branch count: 40  
 Document count: 40  
-Index: geneve-ut-1786
+Index: geneve-ut-1787
 
 ```python
 event.category:process and host.os.type:macos and event.type:start and event.action:exec and
@@ -26813,7 +26924,7 @@ not (process.parent.code_signature.trusted:true and process.parent.code_signatur
 
 Branch count: 60  
 Document count: 120  
-Index: geneve-ut-1787
+Index: geneve-ut-1788
 
 ```python
 sequence by host.id with maxspan=10s
@@ -26827,7 +26938,7 @@ sequence by host.id with maxspan=10s
 
 Branch count: 64  
 Document count: 64  
-Index: geneve-ut-1788
+Index: geneve-ut-1789
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "start") and
@@ -26842,7 +26953,7 @@ process.args in ("-c", "-cl", "-lc", "--command")
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1789
+Index: geneve-ut-1790
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -26857,7 +26968,7 @@ process.env_vars like~ (
 
 Branch count: 396  
 Document count: 396  
-Index: geneve-ut-1790
+Index: geneve-ut-1791
 
 ```python
 event.category:process and host.os.type:(linux or macos) and event.type:start and event.action:exec and
@@ -26889,7 +27000,7 @@ not process.Ext.effective_parent.executable:(
 
 Branch count: 162  
 Document count: 162  
-Index: geneve-ut-1791
+Index: geneve-ut-1792
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and file.extension == "lnk" and
@@ -26911,7 +27022,7 @@ file where host.os.type == "windows" and event.type != "deletion" and file.exten
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1792
+Index: geneve-ut-1793
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -26932,7 +27043,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1795
+Index: geneve-ut-1796
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -26946,7 +27057,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1796
+Index: geneve-ut-1797
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and registry.value : "Start" and
@@ -26969,7 +27080,7 @@ registry where host.os.type == "windows" and event.type == "change" and registry
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1823
+Index: geneve-ut-1824
 
 ```python
 event.kind: alert and data_stream.dataset: splunk.alert
@@ -26981,7 +27092,7 @@ event.kind: alert and data_stream.dataset: splunk.alert
 
 Branch count: 12  
 Document count: 24  
-Index: geneve-ut-1824
+Index: geneve-ut-1825
 
 ```python
 sequence by host.id, process.entity_id with maxspan=5s
@@ -27006,7 +27117,7 @@ sequence by host.id, process.entity_id with maxspan=5s
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-1825
+Index: geneve-ut-1826
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and
@@ -27039,7 +27150,7 @@ file where host.os.type == "windows" and event.type != "deletion" and
 
 Branch count: 160  
 Document count: 160  
-Index: geneve-ut-1826
+Index: geneve-ut-1827
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and 
@@ -27098,7 +27209,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1827
+Index: geneve-ut-1828
 
 ```python
 any where host.os.type == "windows" and event.code in ("5136", "5145") and
@@ -27128,7 +27239,7 @@ any where host.os.type == "windows" and event.code in ("5136", "5145") and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1828
+Index: geneve-ut-1829
 
 ```python
 beacon_stats.is_beaconing: true and
@@ -27146,7 +27257,7 @@ not process.name: ("WaAppAgent.exe" or "metricbeat.exe" or "packetbeat.exe" or "
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1829
+Index: geneve-ut-1830
 
 ```python
 beacon_stats.beaconing_score: 3
@@ -27158,7 +27269,7 @@ beacon_stats.beaconing_score: 3
 
 Branch count: 2  
 Document count: 6  
-Index: geneve-ut-1830
+Index: geneve-ut-1831
 
 ```python
 sequence by user.name with maxspan=12h
@@ -27173,7 +27284,7 @@ sequence by user.name with maxspan=12h
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1831
+Index: geneve-ut-1832
 
 ```python
 file where host.os.type == "macos" and event.action == "modification" and file.extension == "py" and
@@ -27198,7 +27309,7 @@ file where host.os.type == "macos" and event.action == "modification" and file.e
 
 Branch count: 32  
 Document count: 32  
-Index: geneve-ut-1837
+Index: geneve-ut-1838
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -27213,7 +27324,7 @@ process where host.os.type == "linux" and event.type == "start" and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1838
+Index: geneve-ut-1839
 
 ```python
 file where host.os.type in ("linux", "macos") and event.type in ("creation", "change") and
@@ -27236,7 +27347,7 @@ file.path like ("/etc/sudoers*", "/private/etc/sudoers*") and not (
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1839
+Index: geneve-ut-1840
 
 ```python
 sequence by source.port, source.ip, destination.ip with maxspan=5s
@@ -27254,7 +27365,7 @@ sequence by source.port, source.ip, destination.ip with maxspan=5s
 
 Branch count: 16  
 Document count: 16  
-Index: geneve-ut-1841
+Index: geneve-ut-1842
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -27268,7 +27379,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 96  
 Document count: 96  
-Index: geneve-ut-1843
+Index: geneve-ut-1844
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -27292,7 +27403,7 @@ not (
 
 Branch count: 8  
 Document count: 16  
-Index: geneve-ut-1845
+Index: geneve-ut-1846
 
 ```python
 sequence by host.id with maxspan=5s
@@ -27319,7 +27430,7 @@ sequence by host.id with maxspan=5s
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1848
+Index: geneve-ut-1849
 
 ```python
 data_stream.dataset:okta.system and event.action:user.account.report_suspicious_activity_by_enduser
@@ -27331,7 +27442,7 @@ data_stream.dataset:okta.system and event.action:user.account.report_suspicious_
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1849
+Index: geneve-ut-1850
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and file.path != null and
@@ -27370,7 +27481,7 @@ file where host.os.type == "windows" and event.type != "deletion" and file.path 
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1850
+Index: geneve-ut-1851
 
 ```python
 file where host.os.type == "macos" and event.type != "deletion" and
@@ -27393,7 +27504,7 @@ file where host.os.type == "macos" and event.type != "deletion" and
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1851
+Index: geneve-ut-1852
 
 ```python
 sequence by host.id, process.entity_id with maxspan=15s
@@ -27407,7 +27518,7 @@ sequence by host.id, process.entity_id with maxspan=15s
 
 Branch count: 518  
 Document count: 518  
-Index: geneve-ut-1852
+Index: geneve-ut-1853
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -27424,7 +27535,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1853
+Index: geneve-ut-1854
 
 ```python
 file where host.os.type == "macos" and event.action == "modification" and
@@ -27440,7 +27551,7 @@ file where host.os.type == "macos" and event.action == "modification" and
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1854
+Index: geneve-ut-1855
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -27454,7 +27565,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1856
+Index: geneve-ut-1857
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -27477,7 +27588,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 92  
 Document count: 92  
-Index: geneve-ut-1858
+Index: geneve-ut-1859
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -27542,7 +27653,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 100  
 Document count: 200  
-Index: geneve-ut-1859
+Index: geneve-ut-1860
 
 ```python
 sequence by host.id with maxspan=1m
@@ -27570,7 +27681,7 @@ sequence by host.id with maxspan=1m
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-1860
+Index: geneve-ut-1861
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -27585,7 +27696,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 22  
 Document count: 44  
-Index: geneve-ut-1864
+Index: geneve-ut-1865
 
 ```python
 sequence by process.entity_id with maxspan=15s
@@ -27612,7 +27723,7 @@ sequence by process.entity_id with maxspan=15s
 
 Branch count: 104  
 Document count: 104  
-Index: geneve-ut-1865
+Index: geneve-ut-1866
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -27787,7 +27898,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1866
+Index: geneve-ut-1867
 
 ```python
 process where host.os.type == "linux" and event.action in ("exec", "exec_event", "start", "ProcessRollup2") and
@@ -27805,7 +27916,7 @@ not (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1867
+Index: geneve-ut-1868
 
 ```python
 file where host.os.type == "macos" and event.type != "deletion" and process.name != null and
@@ -27818,7 +27929,7 @@ file where host.os.type == "macos" and event.type != "deletion" and process.name
 
 Branch count: 8  
 Document count: 16  
-Index: geneve-ut-1869
+Index: geneve-ut-1870
 
 ```python
 sequence by process.entity_id with maxspan=15s
@@ -27834,7 +27945,7 @@ sequence by process.entity_id with maxspan=15s
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1870
+Index: geneve-ut-1871
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -27850,7 +27961,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 83  
 Document count: 83  
-Index: geneve-ut-1871
+Index: geneve-ut-1872
 
 ```python
 any where host.os.type == "windows" and 
@@ -27917,7 +28028,7 @@ any where host.os.type == "windows" and
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-1873
+Index: geneve-ut-1874
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start", "ProcessRollup2", "executed", "process_started")
@@ -27933,7 +28044,7 @@ process where host.os.type == "linux" and event.type == "start" and event.action
 
 Branch count: 44  
 Document count: 44  
-Index: geneve-ut-1874
+Index: geneve-ut-1875
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -27969,7 +28080,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1875
+Index: geneve-ut-1876
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28007,7 +28118,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 352  
 Document count: 352  
-Index: geneve-ut-1876
+Index: geneve-ut-1877
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start", "ProcessRollup2") and
@@ -28042,7 +28153,7 @@ process.parent.name in ("foomatic-rip", "cupsd") and process.command_line like (
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1877
+Index: geneve-ut-1878
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28076,7 +28187,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 70  
 Document count: 70  
-Index: geneve-ut-1879
+Index: geneve-ut-1880
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.executable : "C:\\*" and
@@ -28097,7 +28208,7 @@ process where host.os.type == "windows" and event.type == "start" and process.ex
 
 Branch count: 136  
 Document count: 136  
-Index: geneve-ut-1880
+Index: geneve-ut-1881
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28112,7 +28223,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 201  
 Document count: 201  
-Index: geneve-ut-1884
+Index: geneve-ut-1885
 
 ```python
 process where host.os.type == "windows" and event.type : "start" and
@@ -28189,7 +28300,7 @@ process where host.os.type == "windows" and event.type : "start" and
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-1885
+Index: geneve-ut-1886
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28211,7 +28322,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1886
+Index: geneve-ut-1887
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28235,7 +28346,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1887
+Index: geneve-ut-1888
 
 ```python
 file where host.os.type == "linux" and event.action in ("creation", "file_create_event") and
@@ -28256,7 +28367,7 @@ process.name : "kworker*" and not (
 
 Branch count: 84  
 Document count: 84  
-Index: geneve-ut-1890
+Index: geneve-ut-1891
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -28271,7 +28382,7 @@ process.args like ("/dev/shm/*", "/tmp/*", "/var/tmp/*", "/run/*", "/var/run/*",
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1893
+Index: geneve-ut-1894
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -28284,7 +28395,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-1894
+Index: geneve-ut-1895
 
 ```python
 any where host.os.type == "windows" and
@@ -28299,7 +28410,7 @@ any where host.os.type == "windows" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1895
+Index: geneve-ut-1896
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -28315,7 +28426,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 16  
 Document count: 32  
-Index: geneve-ut-1896
+Index: geneve-ut-1897
 
 ```python
 sequence by host.id, process.entity_id with maxspan=15s
@@ -28329,7 +28440,7 @@ sequence by host.id, process.entity_id with maxspan=15s
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-1900
+Index: geneve-ut-1901
 
 ```python
 file where host.os.type in ("windows", "linux", "macos") and
@@ -28350,7 +28461,7 @@ file where host.os.type in ("windows", "linux", "macos") and
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1901
+Index: geneve-ut-1902
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28364,7 +28475,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 8  
-Index: geneve-ut-1903
+Index: geneve-ut-1904
 
 ```python
 sequence by source.port, source.ip with maxspan=3s
@@ -28396,7 +28507,7 @@ sequence by source.port, source.ip with maxspan=3s
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1905
+Index: geneve-ut-1906
 
 ```python
 process where host.os.type == "linux" and event.action == "session_id_change" and process.name : "kworker*" and
@@ -28409,7 +28520,7 @@ user.id == "0"
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1906
+Index: geneve-ut-1907
 
 ```python
 process where host.os.type == "windows" and event.code == "10" and
@@ -28428,7 +28539,7 @@ process where host.os.type == "windows" and event.code == "10" and
 
 Branch count: 855  
 Document count: 855  
-Index: geneve-ut-1907
+Index: geneve-ut-1908
 
 ```python
 network where host.os.type == "linux" and event.type == "start" and event.action == "connection_attempted" and
@@ -28494,7 +28605,7 @@ destination.as.number in (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1908
+Index: geneve-ut-1909
 
 ```python
 process where host.os.type == "windows" and event.code == "10" and
@@ -28539,7 +28650,7 @@ process where host.os.type == "windows" and event.code == "10" and
 
 Branch count: 52  
 Document count: 52  
-Index: geneve-ut-1910
+Index: geneve-ut-1911
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28560,7 +28671,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1911
+Index: geneve-ut-1912
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and
@@ -28580,7 +28691,7 @@ file where host.os.type == "windows" and event.type != "deletion" and
 
 Branch count: 72  
 Document count: 72  
-Index: geneve-ut-1912
+Index: geneve-ut-1913
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -28594,7 +28705,7 @@ process.name in ("grep", "egrep", "fgrep", "rgrep") and process.args in ("[stack
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1913
+Index: geneve-ut-1914
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28626,7 +28737,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 139  
 Document count: 139  
-Index: geneve-ut-1914
+Index: geneve-ut-1915
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28660,7 +28771,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 23  
 Document count: 23  
-Index: geneve-ut-1915
+Index: geneve-ut-1916
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28684,7 +28795,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1916
+Index: geneve-ut-1917
 
 ```python
 file where host.os.type == "linux" and event.type == "creation" and event.action in ("creation", "file_create_event") and (
@@ -28705,7 +28816,7 @@ file where host.os.type == "linux" and event.type == "creation" and event.action
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1918
+Index: geneve-ut-1919
 
 ```python
 library where host.os.type == "windows" and event.action == "load" and
@@ -28806,7 +28917,7 @@ library where host.os.type == "windows" and event.action == "load" and
 
 Branch count: 34  
 Document count: 68  
-Index: geneve-ut-1921
+Index: geneve-ut-1922
 
 ```python
 sequence by host.id with maxspan=5s
@@ -28854,7 +28965,7 @@ sequence by host.id with maxspan=5s
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1922
+Index: geneve-ut-1923
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -28871,7 +28982,7 @@ not (process.name in ("nc.traditional", "nc", "ncat", "netcat") and process.args
 
 Branch count: 2  
 Document count: 4  
-Index: geneve-ut-1923
+Index: geneve-ut-1924
 
 ```python
 sequence by process.entity_id with maxspan=1m
@@ -28897,7 +29008,7 @@ sequence by process.entity_id with maxspan=1m
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1924
+Index: geneve-ut-1925
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28942,7 +29053,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 212  
 Document count: 212  
-Index: geneve-ut-1925
+Index: geneve-ut-1926
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -28966,7 +29077,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1926
+Index: geneve-ut-1927
 
 ```python
 sequence by host.id, process.parent.pid with maxspan=1m
@@ -28982,7 +29093,7 @@ sequence by host.id, process.parent.pid with maxspan=1m
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-1928
+Index: geneve-ut-1929
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and process.name == "mount" and 
@@ -29007,7 +29118,7 @@ not (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1929
+Index: geneve-ut-1930
 
 ```python
 event.category:process and host.os.type:windows and
@@ -29022,7 +29133,7 @@ event.category:process and host.os.type:windows and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1932
+Index: geneve-ut-1933
 
 ```python
 file where host.os.type == "windows" and event.type == "deletion" and
@@ -29036,7 +29147,7 @@ file where host.os.type == "windows" and event.type == "deletion" and
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1933
+Index: geneve-ut-1934
 
 ```python
 sequence by host.id with maxspan=30s
@@ -29056,7 +29167,7 @@ sequence by host.id with maxspan=30s
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1934
+Index: geneve-ut-1935
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and
@@ -29106,7 +29217,7 @@ file where host.os.type == "windows" and event.type != "deletion" and
 
 Branch count: 592  
 Document count: 1184  
-Index: geneve-ut-1937
+Index: geneve-ut-1938
 
 ```python
 sequence by host.id with maxspan=1m
@@ -29138,7 +29249,7 @@ sequence by host.id with maxspan=1m
 
 Branch count: 162  
 Document count: 162  
-Index: geneve-ut-1938
+Index: geneve-ut-1939
 
 ```python
 process where event.type == "start" and event.action == "exec" and
@@ -29186,7 +29297,7 @@ process where event.type == "start" and event.action == "exec" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1939
+Index: geneve-ut-1940
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -29199,7 +29310,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 48  
 Document count: 48  
-Index: geneve-ut-1941
+Index: geneve-ut-1942
 
 ```python
 any where host.os.type == "windows" and
@@ -29232,7 +29343,7 @@ any where host.os.type == "windows" and
 
 Branch count: 120  
 Document count: 120  
-Index: geneve-ut-1943
+Index: geneve-ut-1944
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -29262,7 +29373,7 @@ not (
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-1944
+Index: geneve-ut-1945
 
 ```python
 sequence by winlog.computer_name, winlog.event_data.SubjectLogonId with maxspan=1m
@@ -29280,7 +29391,7 @@ sequence by winlog.computer_name, winlog.event_data.SubjectLogonId with maxspan=
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-1945
+Index: geneve-ut-1946
 
 ```python
 file where host.os.type == "linux" and event.action == "rename" and (
@@ -29302,7 +29413,7 @@ and not (
 
 Branch count: 414  
 Document count: 828  
-Index: geneve-ut-1948
+Index: geneve-ut-1949
 
 ```python
 sequence by host.id with maxspan=30s
@@ -29341,7 +29452,7 @@ sequence by host.id with maxspan=30s
 
 Branch count: 152  
 Document count: 152  
-Index: geneve-ut-1949
+Index: geneve-ut-1950
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -29371,7 +29482,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1950
+Index: geneve-ut-1951
 
 ```python
 any where host.os.type == "windows" and
@@ -29405,7 +29516,7 @@ any where host.os.type == "windows" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1951
+Index: geneve-ut-1952
 
 ```python
 event.category:iam and host.os.type:"windows" and event.code:"4674" and
@@ -29419,7 +29530,7 @@ winlog.event_data.AccessMask:"512" and not winlog.event_data.SubjectUserSid:("S-
 
 Branch count: 156  
 Document count: 156  
-Index: geneve-ut-1953
+Index: geneve-ut-1954
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.command_line != null and
@@ -29440,7 +29551,7 @@ process where host.os.type == "windows" and event.type == "start" and process.co
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1954
+Index: geneve-ut-1955
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -29471,7 +29582,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-1955
+Index: geneve-ut-1956
 
 ```python
 any where host.os.type == "windows" and
@@ -29491,7 +29602,7 @@ any where host.os.type == "windows" and
 
 Branch count: 32  
 Document count: 32  
-Index: geneve-ut-1956
+Index: geneve-ut-1957
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -29532,7 +29643,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1957
+Index: geneve-ut-1958
 
 ```python
 file where host.os.type == "macos" and event.type != "deletion" and 
@@ -29548,7 +29659,7 @@ file where host.os.type == "macos" and event.type != "deletion" and
 
 Branch count: 918  
 Document count: 918  
-Index: geneve-ut-1958
+Index: geneve-ut-1959
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -29578,7 +29689,7 @@ process.name == "ln" and process.args in ("-s", "-sf") and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1962
+Index: geneve-ut-1963
 
 ```python
 process where host.os.type == "linux" and event.type == "end" and process.name in ("vmware-vmx", "vmx")
@@ -29591,7 +29702,7 @@ and process.parent.name == "kill"
 
 Branch count: 160  
 Document count: 160  
-Index: geneve-ut-1963
+Index: geneve-ut-1964
 
 ```python
 process where host.os.type == "windows" and event.action == "start" and
@@ -29615,7 +29726,7 @@ process where host.os.type == "windows" and event.action == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1965
+Index: geneve-ut-1966
 
 ```python
 host.os.type:linux and data_stream.dataset:"system.syslog" and process.name:kernel and message:"bpf_probe_write_user"
@@ -29627,7 +29738,7 @@ host.os.type:linux and data_stream.dataset:"system.syslog" and process.name:kern
 
 Branch count: 204  
 Document count: 204  
-Index: geneve-ut-1966
+Index: geneve-ut-1967
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -29645,7 +29756,7 @@ process.name == "proxychains" and process.args : (
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1967
+Index: geneve-ut-1968
 
 ```python
 any where host.os.type == "windows" and
@@ -29664,7 +29775,7 @@ any where host.os.type == "windows" and
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-1968
+Index: geneve-ut-1969
 
 ```python
 any where host.os.type == "windows" and
@@ -29679,7 +29790,7 @@ any where host.os.type == "windows" and
 
 Branch count: 48  
 Document count: 96  
-Index: geneve-ut-1969
+Index: geneve-ut-1970
 
 ```python
 sequence by process.entity_id with maxspan = 2m
@@ -29697,7 +29808,7 @@ sequence by process.entity_id with maxspan = 2m
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-1970
+Index: geneve-ut-1971
 
 ```python
 file where event.action == "open" and host.os.type == "macos" and process.executable != null and
@@ -29718,7 +29829,7 @@ not ?Effective_process.executable like "/Library/Elastic/Endpoint/elastic-endpoi
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-1971
+Index: geneve-ut-1972
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -29737,7 +29848,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 231  
 Document count: 231  
-Index: geneve-ut-1973
+Index: geneve-ut-1974
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -29858,7 +29969,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 336  
 Document count: 336  
-Index: geneve-ut-1974
+Index: geneve-ut-1975
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -29883,7 +29994,7 @@ process.command_line like (
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1975
+Index: geneve-ut-1976
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -29896,7 +30007,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 540  
 Document count: 540  
-Index: geneve-ut-1976
+Index: geneve-ut-1977
 
 ```python
 process where event.action == "exec" and host.os.type == "macos" and
@@ -29983,7 +30094,7 @@ process where event.action == "exec" and host.os.type == "macos" and
 
 Branch count: 1  
 Document count: 5  
-Index: geneve-ut-1977
+Index: geneve-ut-1978
 
 ```python
 sequence by host.hostname, host.id with maxspan=1m
@@ -29996,7 +30107,7 @@ sequence by host.hostname, host.id with maxspan=1m
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1978
+Index: geneve-ut-1979
 
 ```python
 host.os.type:linux and data_stream.dataset:system.syslog and process.name:rc.local and
@@ -30009,7 +30120,7 @@ message:("Connection refused" or "No such file or directory" or "command not fou
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1979
+Index: geneve-ut-1980
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -30032,7 +30143,7 @@ process.parent.name in ("bash", "dash", "ash", "sh", "tcsh", "csh", "zsh", "ksh"
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-1981
+Index: geneve-ut-1982
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30051,7 +30162,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1982
+Index: geneve-ut-1983
 
 ```python
 file where host.os.type == "linux" and event.action in ("rename", "creation") and process.name in ("cp", "mv") and
@@ -30073,7 +30184,7 @@ file.Ext.original.path : (
 
 Branch count: 54  
 Document count: 54  
-Index: geneve-ut-1983
+Index: geneve-ut-1984
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and process.name == "chmod" and
@@ -30106,7 +30217,7 @@ process.args in ("4755", "755", "000", "777", "444", "+x") and not (
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-1985
+Index: geneve-ut-1986
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30124,7 +30235,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 32  
 Document count: 32  
-Index: geneve-ut-1986
+Index: geneve-ut-1987
 
 ```python
 process where event.type == "start" and event.action in ("exec", "exec_event", "executed", "process_started") and
@@ -30139,7 +30250,7 @@ not ?process.working_directory == "/opt/cohesityagent/software/crux/bin"
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-1987
+Index: geneve-ut-1988
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30163,7 +30274,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1988
+Index: geneve-ut-1989
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start") and
@@ -30186,7 +30297,7 @@ process.parent.args == "-c" and not (
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-1989
+Index: geneve-ut-1990
 
 ```python
 file where host.os.type == "linux" and event.type == "deletion" and file.path in (
@@ -30205,7 +30316,7 @@ file where host.os.type == "linux" and event.type == "deletion" and file.path in
 
 Branch count: 14  
 Document count: 14  
-Index: geneve-ut-1993
+Index: geneve-ut-1994
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.parent.executable != null and
@@ -30239,7 +30350,7 @@ process where host.os.type == "windows" and event.type == "start" and process.pa
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1994
+Index: geneve-ut-1995
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30256,7 +30367,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1995
+Index: geneve-ut-1996
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30276,7 +30387,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 512  
 Document count: 512  
-Index: geneve-ut-1997
+Index: geneve-ut-1998
 
 ```python
 file where host.os.type == "linux" and event.action in ("creation", "file_create_event", "rename", "file_rename_event")
@@ -30317,7 +30428,7 @@ not (
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-1998
+Index: geneve-ut-1999
 
 ```python
 file where host.os.type == "macos" and event.action == "open" and 
@@ -30333,7 +30444,7 @@ file where host.os.type == "macos" and event.action == "open" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-1999
+Index: geneve-ut-2000
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -30347,7 +30458,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-2000
+Index: geneve-ut-2001
 
 ```python
 file where host.os.type == "linux" and event.action in ("rename", "creation") and file.path : (
@@ -30385,7 +30496,7 @@ file where host.os.type == "linux" and event.action in ("rename", "creation") an
 
 Branch count: 80  
 Document count: 80  
-Index: geneve-ut-2001
+Index: geneve-ut-2002
 
 ```python
 file where host.os.type == "linux" and event.action in ("rename", "creation") and file.path : (
@@ -30439,7 +30550,7 @@ file where host.os.type == "linux" and event.action in ("rename", "creation") an
 
 Branch count: 20  
 Document count: 20  
-Index: geneve-ut-2002
+Index: geneve-ut-2003
 
 ```python
 file where host.os.type == "linux" and event.action in ("rename", "creation") and process.executable != null and
@@ -30470,7 +30581,7 @@ not process.executable in (
 
 Branch count: 7  
 Document count: 7  
-Index: geneve-ut-2004
+Index: geneve-ut-2005
 
 ```python
 process where host.os.type == "linux" and event.type == "info" and event.action == "already_running" and
@@ -30484,7 +30595,7 @@ process.parent.command_line == "/sbin/init" and process.args_count >= 2
 
 Branch count: 80  
 Document count: 80  
-Index: geneve-ut-2005
+Index: geneve-ut-2006
 
 ```python
 file where host.os.type == "linux" and event.action in ("rename", "creation") and file.path : (
@@ -30530,7 +30641,7 @@ file where host.os.type == "linux" and event.action in ("rename", "creation") an
 
 Branch count: 10  
 Document count: 10  
-Index: geneve-ut-2006
+Index: geneve-ut-2007
 
 ```python
 file where host.os.type == "linux" and event.action == "creation" and
@@ -30569,7 +30680,7 @@ file.path like (
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2007
+Index: geneve-ut-2008
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and process.name == "mount_apfs" and
@@ -30582,7 +30693,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2008
+Index: geneve-ut-2009
 
 ```python
 host.os.type:linux and data_stream.dataset:"system.syslog" and process.name:kernel and
@@ -30595,7 +30706,7 @@ message:"module verification failed: signature and/or required key missing - tai
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2009
+Index: geneve-ut-2010
 
 ```python
 host.os.type:linux and data_stream.dataset:"system.syslog" and process.name:kernel and
@@ -30608,7 +30719,7 @@ message:"loading out-of-tree module taints kernel."
 
 Branch count: 180  
 Document count: 180  
-Index: geneve-ut-2010
+Index: geneve-ut-2011
 
 ```python
 process where event.action in ("exec", "exec_event", "executed", "process_started") and event.type == "start" and
@@ -30641,7 +30752,7 @@ process where event.action in ("exec", "exec_event", "executed", "process_starte
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2011
+Index: geneve-ut-2012
 
 ```python
 process where host.os.type in ("linux", "macos") and event.type == "start" and event.action == "exec" and
@@ -30655,7 +30766,7 @@ not process.env_vars like~ "RUNNER_TRACKING_ID=github_*"
 
 Branch count: 8  
 Document count: 16  
-Index: geneve-ut-2012
+Index: geneve-ut-2013
 
 ```python
 sequence by host.id with maxspan=1s
@@ -30669,7 +30780,7 @@ sequence by host.id with maxspan=1s
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-2013
+Index: geneve-ut-2014
 
 ```python
 sequence by winlog.computer_name, winlog.event_data.TaskName with maxspan=5m
@@ -30702,7 +30813,7 @@ sequence by winlog.computer_name, winlog.event_data.TaskName with maxspan=5m
 
 Branch count: 292  
 Document count: 292  
-Index: geneve-ut-2014
+Index: geneve-ut-2015
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -30746,7 +30857,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 30  
 Document count: 30  
-Index: geneve-ut-2015
+Index: geneve-ut-2016
 
 ```python
 file where host.os.type == "windows" and event.type == "deletion" and
@@ -30785,7 +30896,7 @@ file where host.os.type == "windows" and event.type == "deletion" and
 
 Branch count: 9  
 Document count: 9  
-Index: geneve-ut-2022
+Index: geneve-ut-2023
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -30812,7 +30923,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2023
+Index: geneve-ut-2024
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -30825,7 +30936,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-2024
+Index: geneve-ut-2025
 
 ```python
 process where event.type == "start" and event.action == "exec" and process.name == "touch" and
@@ -30867,7 +30978,7 @@ process.parent.executable != null and process.args like (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2025
+Index: geneve-ut-2026
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -30881,7 +30992,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2026
+Index: geneve-ut-2027
 
 ```python
 process where event.type == "start" and event.action in ("exec", "exec_event", "executed", "process_started") and
@@ -30894,7 +31005,7 @@ process.name == "trap" and process.args : "SIG*"
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2027
+Index: geneve-ut-2028
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30911,7 +31022,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-2028
+Index: geneve-ut-2029
 
 ```python
 file where host.os.type == "windows" and event.type : "change" and process.name : "dllhost.exe" and
@@ -30927,7 +31038,7 @@ file where host.os.type == "windows" and event.type : "change" and process.name 
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2029
+Index: geneve-ut-2030
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30940,7 +31051,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2030
+Index: geneve-ut-2031
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.name : "Clipup.exe" and
@@ -30955,7 +31066,7 @@ process where host.os.type == "windows" and event.type == "start" and process.na
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2031
+Index: geneve-ut-2032
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30978,7 +31089,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2032
+Index: geneve-ut-2033
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -30994,7 +31105,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2033
+Index: geneve-ut-2034
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31010,7 +31121,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2035
+Index: geneve-ut-2036
 
 ```python
 data_stream.dataset:okta.system and event.action:app.generic.unauth_app_access_attempt
@@ -31022,7 +31133,7 @@ data_stream.dataset:okta.system and event.action:app.generic.unauth_app_access_a
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2038
+Index: geneve-ut-2039
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and process.parent.name == "ScreenSaverEngine"
@@ -31034,7 +31145,7 @@ process where host.os.type == "macos" and event.type == "start" and process.pare
 
 Branch count: 68  
 Document count: 68  
-Index: geneve-ut-2039
+Index: geneve-ut-2040
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -31063,7 +31174,7 @@ not (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2041
+Index: geneve-ut-2042
 
 ```python
 library where dll.name : "Bitsproxy.dll" and process.executable != null and
@@ -31077,7 +31188,7 @@ not process.code_signature.status : ("errorExpired", "errorCode_endpoint*")
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-2045
+Index: geneve-ut-2046
 
 ```python
 any where host.os.type == "windows" and event.category : ("library", "process") and
@@ -31093,7 +31204,7 @@ any where host.os.type == "windows" and event.category : ("library", "process") 
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2046
+Index: geneve-ut-2047
 
 ```python
 library where host.os.type == "windows" and process.name : "AzureADConnectAuthenticationAgentService.exe" and
@@ -31113,7 +31224,7 @@ not dll.path : (
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2047
+Index: geneve-ut-2048
 
 ```python
 driver where host.os.type == "windows" and process.pid == 4 and
@@ -31138,7 +31249,7 @@ driver where host.os.type == "windows" and process.pid == 4 and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2053
+Index: geneve-ut-2054
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31152,7 +31263,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2054
+Index: geneve-ut-2055
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31178,7 +31289,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-2059
+Index: geneve-ut-2060
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start") and
@@ -31212,7 +31323,7 @@ process.parent.name == "dbus-daemon" and process.args_count > 1 and not (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2061
+Index: geneve-ut-2062
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
@@ -31231,7 +31342,7 @@ process.group_leader.name != null and not (
 
 Branch count: 64  
 Document count: 64  
-Index: geneve-ut-2063
+Index: geneve-ut-2064
 
 ```python
 file where host.os.type == "windows" and event.type != "deletion" and
@@ -31267,7 +31378,7 @@ file where host.os.type == "windows" and event.type != "deletion" and
 
 Branch count: 248  
 Document count: 248  
-Index: geneve-ut-2067
+Index: geneve-ut-2068
 
 ```python
 file where host.os.type == "windows" and event.type == "creation" and
@@ -31286,7 +31397,7 @@ file where host.os.type == "windows" and event.type == "creation" and
 
 Branch count: 39  
 Document count: 39  
-Index: geneve-ut-2080
+Index: geneve-ut-2081
 
 ```python
 process where host.os.type == "linux" and event.action == "killed-pid" and auditd.data.syscall == "kill" and
@@ -31303,7 +31414,7 @@ auditd.data.a1 in (
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2083
+Index: geneve-ut-2084
 
 ```python
 library where host.os.type == "macos" and event.action == "load" and
@@ -31320,7 +31431,7 @@ library where host.os.type == "macos" and event.action == "load" and
 
 Branch count: 1  
 Document count: 2  
-Index: geneve-ut-2099
+Index: geneve-ut-2100
 
 ```python
 sequence by host.id, process.entity_id with maxspan=1m
@@ -31339,7 +31450,7 @@ sequence by host.id, process.entity_id with maxspan=1m
 
 Branch count: 47  
 Document count: 47  
-Index: geneve-ut-2102
+Index: geneve-ut-2103
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31377,7 +31488,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-2104
+Index: geneve-ut-2105
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -31422,7 +31533,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 32  
 Document count: 32  
-Index: geneve-ut-2107
+Index: geneve-ut-2108
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31464,7 +31575,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2109
+Index: geneve-ut-2110
 
 ```python
 host.os.type:"linux" and 
@@ -31492,7 +31603,7 @@ process.executable:(* and not
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2112
+Index: geneve-ut-2113
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31516,7 +31627,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 256  
 Document count: 256  
-Index: geneve-ut-2113
+Index: geneve-ut-2114
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31555,7 +31666,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 198  
 Document count: 198  
-Index: geneve-ut-2114
+Index: geneve-ut-2115
 
 ```python
 process where event.type == "start" and host.os.type == "windows" and
@@ -31602,7 +31713,7 @@ process where event.type == "start" and host.os.type == "windows" and
 
 Branch count: 144  
 Document count: 288  
-Index: geneve-ut-2118
+Index: geneve-ut-2119
 
 ```python
 sequence by process.entity_id
@@ -31639,7 +31750,7 @@ sequence by process.entity_id
 
 Branch count: 320  
 Document count: 320  
-Index: geneve-ut-2131
+Index: geneve-ut-2132
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31676,7 +31787,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2150
+Index: geneve-ut-2151
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31690,7 +31801,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 20  
 Document count: 20  
-Index: geneve-ut-2151
+Index: geneve-ut-2152
 
 ```python
 iam where host.os.type == "windows" and event.action == "added-member-to-group" and
@@ -31733,7 +31844,7 @@ iam where host.os.type == "windows" and event.action == "added-member-to-group" 
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2152
+Index: geneve-ut-2153
 
 ```python
 configuration where host.os.type == "macos" and event.type == "change" and
@@ -31746,7 +31857,7 @@ configuration where host.os.type == "macos" and event.type == "change" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2154
+Index: geneve-ut-2155
 
 ```python
 event.code:5136 and host.os.type:"windows" and winlog.event_data.OperationType:"%%14674" and
@@ -31760,7 +31871,7 @@ event.code:5136 and host.os.type:"windows" and winlog.event_data.OperationType:"
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-2155
+Index: geneve-ut-2156
 
 ```python
 iam where host.os.type == "linux" and event.type in ("creation", "change") and auditd.result == "success" and
@@ -31773,7 +31884,7 @@ event.action in ("changed-password", "added-user-account", "added-group-account-
 
 Branch count: 48  
 Document count: 48  
-Index: geneve-ut-2156
+Index: geneve-ut-2157
 
 ```python
 (data_stream.dataset:(fortinet_fortigate.log or network_traffic.flow) or event.category:(network or network_traffic)) and
@@ -31827,7 +31938,7 @@ Index: geneve-ut-2156
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-2157
+Index: geneve-ut-2158
 
 ```python
 (data_stream.dataset:(fortinet_fortigate.log or network_traffic.flow) or event.category:(network or network_traffic)) and
@@ -31873,7 +31984,7 @@ Index: geneve-ut-2157
 
 Branch count: 30  
 Document count: 60  
-Index: geneve-ut-2158
+Index: geneve-ut-2159
 
 ```python
 sequence by process.entity_id with maxspan=1m
@@ -31896,7 +32007,7 @@ sequence by process.entity_id with maxspan=1m
 
 Branch count: 25  
 Document count: 25  
-Index: geneve-ut-2159
+Index: geneve-ut-2160
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and 
@@ -31921,7 +32032,7 @@ process.args in (
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-2160
+Index: geneve-ut-2161
 
 ```python
 process where event.type == "start" and
@@ -31936,7 +32047,7 @@ process where event.type == "start" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-2161
+Index: geneve-ut-2162
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and
@@ -31953,7 +32064,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2162
+Index: geneve-ut-2163
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31967,7 +32078,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 60  
 Document count: 60  
-Index: geneve-ut-2163
+Index: geneve-ut-2164
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31983,7 +32094,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2164
+Index: geneve-ut-2165
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -31997,7 +32108,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-2165
+Index: geneve-ut-2166
 
 ```python
 file where host.os.type == "windows" and event.action != "deletion" and
@@ -32024,7 +32135,7 @@ file where host.os.type == "windows" and event.action != "deletion" and
 
 Branch count: 24  
 Document count: 48  
-Index: geneve-ut-2166
+Index: geneve-ut-2167
 
 ```python
 sequence by host.id with maxspan = 20s
@@ -32060,7 +32171,7 @@ sequence by host.id with maxspan = 20s
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2167
+Index: geneve-ut-2168
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.name : "wbemtest.exe"
@@ -32072,7 +32183,7 @@ process where host.os.type == "windows" and event.type == "start" and process.na
 
 Branch count: 3  
 Document count: 3  
-Index: geneve-ut-2168
+Index: geneve-ut-2169
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32088,7 +32199,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 6  
 Document count: 6  
-Index: geneve-ut-2169
+Index: geneve-ut-2170
 
 ```python
 any where host.os.type == "windows" and process.name : "promecefpluginhost.exe" and
@@ -32111,7 +32222,7 @@ any where host.os.type == "windows" and process.name : "promecefpluginhost.exe" 
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2170
+Index: geneve-ut-2171
 
 ```python
 host.os.type: "windows" and event.action : ("Directory Service Access" or "object-operation-performed") and
@@ -32124,7 +32235,7 @@ host.os.type: "windows" and event.action : ("Directory Service Access" or "objec
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2171
+Index: geneve-ut-2172
 
 ```python
 http.response.status_code:403 and http.request.method:(POST or post)
@@ -32136,7 +32247,7 @@ http.response.status_code:403 and http.request.method:(POST or post)
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2172
+Index: geneve-ut-2173
 
 ```python
 http.response.status_code:405 and http.request.method:(* and not (GET or HEAD or OPTIONS or POST))
@@ -32148,7 +32259,7 @@ http.response.status_code:405 and http.request.method:(* and not (GET or HEAD or
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2173
+Index: geneve-ut-2174
 
 ```python
 user_agent.original:"sqlmap/1.3.11#stable (http://sqlmap.org)"
@@ -32160,7 +32271,7 @@ user_agent.original:"sqlmap/1.3.11#stable (http://sqlmap.org)"
 
 Branch count: 72  
 Document count: 72  
-Index: geneve-ut-2174
+Index: geneve-ut-2175
 
 ```python
 web where (
@@ -32192,7 +32303,7 @@ and not (
 
 Branch count: 91  
 Document count: 91  
-Index: geneve-ut-2177
+Index: geneve-ut-2178
 
 ```python
 any where (
@@ -32269,7 +32380,7 @@ not user_agent.original like~ (
 
 Branch count: 40  
 Document count: 40  
-Index: geneve-ut-2179
+Index: geneve-ut-2180
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -32290,7 +32401,7 @@ not process.parent.executable == "/usr/lib/systemd/systemd"
 
 Branch count: 48  
 Document count: 48  
-Index: geneve-ut-2182
+Index: geneve-ut-2183
 
 ```python
 process where host.os.type == "macos" and event.type in ("start", "process_started") and event.action == "exec" and
@@ -32304,7 +32415,7 @@ process where host.os.type == "macos" and event.type in ("start", "process_start
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-2183
+Index: geneve-ut-2184
 
 ```python
 file where event.type == "deletion" and
@@ -32321,7 +32432,7 @@ file where event.type == "deletion" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2184
+Index: geneve-ut-2185
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -32339,7 +32450,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 109  
 Document count: 109  
-Index: geneve-ut-2185
+Index: geneve-ut-2186
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.name : "whoami.exe" and
@@ -32393,7 +32504,7 @@ process where host.os.type == "windows" and event.type == "start" and process.na
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-2186
+Index: geneve-ut-2187
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32431,7 +32542,7 @@ and not process.parent.name : "LTSVC.exe" and not user.id : "S-1-5-18"
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2187
+Index: geneve-ut-2188
 
 ```python
 event.provider:"Microsoft-Windows-Audit-CVE" and message:"[CVE-2020-0601]" and host.os.type:windows
@@ -32443,7 +32554,7 @@ event.provider:"Microsoft-Windows-Audit-CVE" and message:"[CVE-2020-0601]" and h
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-2188
+Index: geneve-ut-2189
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and
@@ -32480,7 +32591,7 @@ registry where host.os.type == "windows" and event.type == "change" and
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-2189
+Index: geneve-ut-2190
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32495,7 +32606,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2190
+Index: geneve-ut-2191
 
 ```python
 host.os.type:windows and event.action:("audit-log-cleared" or "Log clear") and
@@ -32508,7 +32619,7 @@ host.os.type:windows and event.action:("audit-log-cleared" or "Log clear") and
 
 Branch count: 24  
 Document count: 24  
-Index: geneve-ut-2191
+Index: geneve-ut-2192
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32527,7 +32638,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 10  
 Document count: 20  
-Index: geneve-ut-2192
+Index: geneve-ut-2193
 
 ```python
 sequence by host.id with maxspan=1m
@@ -32552,7 +32663,7 @@ sequence by host.id with maxspan=1m
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-2193
+Index: geneve-ut-2194
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32578,7 +32689,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2194
+Index: geneve-ut-2195
 
 ```python
 file where host.os.type == "windows" and event.type == "creation" and
@@ -32600,7 +32711,7 @@ file where host.os.type == "windows" and event.type == "creation" and
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-2195
+Index: geneve-ut-2196
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32617,7 +32728,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 5  
 Document count: 5  
-Index: geneve-ut-2196
+Index: geneve-ut-2197
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32635,7 +32746,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 15  
 Document count: 15  
-Index: geneve-ut-2197
+Index: geneve-ut-2198
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and process.name : "wscript.exe" and
@@ -32654,7 +32765,7 @@ process where host.os.type == "windows" and event.type == "start" and process.na
 
 Branch count: 216  
 Document count: 432  
-Index: geneve-ut-2198
+Index: geneve-ut-2199
 
 ```python
 sequence by host.id with maxspan = 5s
@@ -32694,7 +32805,7 @@ sequence by host.id with maxspan = 5s
 
 Branch count: 12  
 Document count: 12  
-Index: geneve-ut-2199
+Index: geneve-ut-2200
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32711,7 +32822,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2201
+Index: geneve-ut-2202
 
 ```python
 registry where host.os.type == "windows" and event.type == "change" and registry.value : "PackageFamilyName" and
@@ -32724,7 +32835,7 @@ registry where host.os.type == "windows" and event.type == "change" and registry
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2202
+Index: geneve-ut-2203
 
 ```python
 process where host.os.type == "windows" and event.type : "start" and
@@ -32738,7 +32849,7 @@ process where host.os.type == "windows" and event.type : "start" and
 
 Branch count: 4  
 Document count: 4  
-Index: geneve-ut-2203
+Index: geneve-ut-2204
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32766,7 +32877,7 @@ process.parent.executable : (
 
 Branch count: 18  
 Document count: 18  
-Index: geneve-ut-2204
+Index: geneve-ut-2205
 
 ```python
 process where event.type == "start" and
@@ -32791,7 +32902,7 @@ process where event.type == "start" and
 
 Branch count: 2  
 Document count: 2  
-Index: geneve-ut-2205
+Index: geneve-ut-2206
 
 ```python
 process where host.os.type == "windows" and event.type == "start" and
@@ -32805,7 +32916,7 @@ process where host.os.type == "windows" and event.type == "start" and
 
 Branch count: 25  
 Document count: 25  
-Index: geneve-ut-2206
+Index: geneve-ut-2207
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -32821,7 +32932,7 @@ event.action in ("exec", "exec_event", "executed", "process_started", "ProcessRo
 
 Branch count: 16  
 Document count: 16  
-Index: geneve-ut-2207
+Index: geneve-ut-2208
 
 ```python
 file where host.os.type == "linux" and event.action in ("rename", "creation") and
@@ -32856,7 +32967,7 @@ file.path : ("/usr/lib/yum-plugins/*", "/etc/yum/pluginconf.d/*") and not (
 
 Branch count: 36  
 Document count: 36  
-Index: geneve-ut-2208
+Index: geneve-ut-2209
 
 ```python
 process where host.os.type == "linux" and event.type == "start" and
@@ -32874,7 +32985,7 @@ not ?process.parent.executable == "/usr/lib/venv-salt-minion/bin/python.original
 
 Branch count: 1  
 Document count: 1  
-Index: geneve-ut-2210
+Index: geneve-ut-2211
 
 ```python
 event.type:creation and event.module:zoom and data_stream.dataset:zoom.webhook and
@@ -32887,7 +32998,7 @@ event.type:creation and event.module:zoom and data_stream.dataset:zoom.webhook a
 
 Branch count: 31  
 Document count: 31  
-Index: geneve-ut-2212
+Index: geneve-ut-2213
 
 ```python
 process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
@@ -32928,7 +33039,7 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 
 Branch count: 8  
 Document count: 8  
-Index: geneve-ut-2213
+Index: geneve-ut-2214
 
 ```python
 file where host.os.type == "linux" and event.action == "creation" and

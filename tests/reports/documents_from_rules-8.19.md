@@ -5,11 +5,11 @@ can learn what rules are still problematic and for which no documents can be gen
 
 Curious about the inner workings? Read [here](signals_generation.md).
 
-Rules version: 8.19.40
+Rules version: 8.19.41
 
 ## Table of contents
    1. [Skipped rules](#skipped-rules)
-      1. [Unsupported rule type: esql (308)](#unsupported-rule-type-esql-308)
+      1. [Unsupported rule type: esql (309)](#unsupported-rule-type-esql-309)
       1. [Unsupported rule type: new_terms (270)](#unsupported-rule-type-new_terms-270)
       1. [Unsupported rule type: machine_learning (95)](#unsupported-rule-type-machine_learning-95)
       1. [Unsupported rule type: threshold (29)](#unsupported-rule-type-threshold-29)
@@ -136,9 +136,9 @@ invalid-syntax
 
 ## Skipped rules
 
-### Unsupported rule type: esql (308)
+### Unsupported rule type: esql (309)
 
-308 rules:
+309 rules:
 
 * AWS Access Token Used from Multiple Addresses
 * AWS Bedrock API Key Used for Destructive or Anti-Recovery Action
@@ -396,6 +396,7 @@ invalid-syntax
 * Potential Linux Local Account Brute Force Detected
 * Potential Malicious PowerShell Based on Alert Correlation
 * Potential Malware-Driven SSH Brute Force Attempt
+* Potential NemesIIS ASP.NET Remote Code Execution Attempt (CVE-2026-142748)
 * Potential Network Scan Detected
 * Potential Okta Brute Force (Device Token Rotation)
 * Potential Okta Brute Force (Multi-Source)
